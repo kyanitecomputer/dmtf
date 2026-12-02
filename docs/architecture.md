@@ -224,6 +224,48 @@ NextPacket(dst) -> route, length, status
 
 These are conceptual operations, not a frozen Go interface. If `NextPacket` produces a packet before a driver accepts it, define commit/ack or retained retry semantics so backpressure cannot lose fragments or advance state. Define who owns transmit buffers until completion. For receive delivery, an explicit synchronous handler or pull-based `NextMessage` with release semantics is fine; select after allocation/ergonomics tests. Avoid exposing borrowed internal buffers across reassembly-slot reuse. Tick units and rollover must be defined and tested. Keep timeout policy at the correct layer (reassembly, tag reservation, upper-protocol response).
 
+### As implemented (milestone 2)
+
+The data plane settled on the following shape; the conceptual operations above map onto it.
+
+| Operation | API |
+| --- | --- |
+| Init | `Endpoint.Init(Config)`; the caller supplies reassembly buffers; tag and slot metadata are allocated once |
+| AcceptPacket | `Endpoint.Receive(packet, from LinkAddr, now) (Message, bool, error)` |
+| SendMessage | `Endpoint.Request(Route, type, IC, body, now) (Fragmenter, error)`; `ReserveTag` + `RequestTag` for sequences sharing a tag |
+| Reply | `Endpoint.Reply(Message, IC, body, unit) (Fragmenter, error)` |
+| Tick | `Endpoint.Expire(now)`, `Endpoint.NextDeadline()` |
+| NextPacket | `Fragmenter.Next(dst) (n, error)`, `0, nil` when done |
+
+Decisions, and where they came from:
+
+- **Receive delivers synchronously.** A completed message is returned from the call that completed it. Its body
+  aliases the packet (single-packet messages, no copy) or the reassembly buffer, and stays valid until the next call
+  on the endpoint. There is no release step and no queue of completed messages; a layer that needs a message later
+  copies it. Revisit if PLDM or SPDM need to hold several messages across calls.
+- **No transmit queue in the endpoint.** A `Fragmenter` writes one packet per call into a buffer the caller owns and
+  keeps nothing, so a packet the driver could not take is resent from the same buffer and backpressure cannot lose
+  fragments. Fragmenters for different tags may be interleaved, which DSP0236 8.2 allows. This is the pull model of
+  lneto's `Encapsulate`, without its layer recursion.
+- **Transmission unit means packet payload**, as DSP0236 8.4.1 defines it. Linux's MTU includes the 4-byte header.
+- **Time is passed in** as `Time` (monotonic nanoseconds) and configured as `time.Duration`. Deadlines are compared,
+  never computed from a clock; `NextDeadline` lets a caller sleep until there is work. This follows the pure core of
+  lneto's retransmission timer, without its stored clock function.
+- **Tags** are scoped per peer EID, per physical address for null EIDs and per port for broadcasts. Allocation
+  rotates so a released tag is not reused at once (as mctp-rs does; Linux takes the lowest free tag). A response
+  releases its tag unless the tag was reserved (Linux's preallocated tags) or the request was broadcast; unreserved
+  tags expire after 6 s (DSP0237 MT4). Responses for tags not held, or held no longer, are dropped at their first
+  packet, so they never occupy a reassembly buffer.
+- **No state for received requests.** As in Linux, a responder replies from the received message's metadata.
+- **Errors are drop reasons.** Every error from `Receive` names why a packet or message was dropped, and `Stats`
+  counts them; none leaves the endpoint in a bad state. This is lneto's `ErrPacketDrop` convention made specific.
+- **Bounded tables, linear scans.** Reassembly slots and tags live in small arrays searched linearly, like lneto's
+  ARP cache and handler table; no maps, no eviction of live state.
+
+The behaviours where Linux, mctp-rs and the ASPEED iRoT firmware differ from DSP0236 are listed in
+[standards.md](standards.md#mctp). Not in the endpoint yet: routing between ports, bridging, transmission unit
+discovery and control messages.
+
 ### Memory policy
 
 Use distinct bounded limits for RX assemblies, message bytes, routes, pending transactions and TX work. Defaults should be illustrative until measured on target. For example, four 2 KiB RX slots + two 2 KiB TX message slots require 12 KiB of payload backing alone; metadata, per-link packet scratch, SPDM workspace and application storage are extra. A 2 KiB profile handles nominal NC-SI pass-through, not arbitrary PLDM or SPDM messages. Reject oversize input predictably; do not silently truncate. Prefer separately budgeted control and Ethernet RX/TX queues or reservations to avoid starving management traffic, while respecting DSP0261 ordering rules.

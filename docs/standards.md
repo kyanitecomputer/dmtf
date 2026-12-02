@@ -15,8 +15,8 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 
 | Document | Title | Revision | Published | Package | Status |
 | --- | --- | --- | --- | --- | --- |
-| DSP0236 | MCTP Base Specification | 1.4.0 | 2026-09-07 | `mctp` | Not implemented |
-| DSP0239 | MCTP IDs and Codes | 1.12.0 | 2026-04-11 | `mctp` | Not implemented |
+| DSP0236 | MCTP Base Specification | 1.4.0 | 2026-09-07 | `mctp` | Partial: packet layer |
+| DSP0239 | MCTP IDs and Codes | 1.12.0 | 2026-04-11 | `mctp` | Partial: message type codes |
 | DSP0237 | MCTP SMBus/I2C Transport Binding | 1.2.0 | 2020-04-06 | `mctp/smbus` | Not implemented |
 | DSP0233 | MCTP I3C Transport Binding | 1.0.1 | 2024-03-25 | `mctp/i3c` | Not implemented |
 | DSP0238 | MCTP PCIe VDM Transport Binding | 1.4.0 | 2026-02-28 | `mctp/pcie` | Not implemented |
@@ -59,3 +59,24 @@ every 1.4 feature will be supported.
 
 Each implemented package lists the clauses it covers, the clauses it deliberately leaves to another layer, and how it
 was tested. Rows are added as packages land.
+
+### `mctp`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0236 5.3 | Reserved fields | Done | Header reserved bits are ignored when read and written as zero |
+| DSP0236 8.2, Table 1 | Transport header, IC bit, message type byte | Done | `Packet`, `Header`, `ParseTypeByte`, `TypeByte` |
+| DSP0236 8.3, Table 2 | Special endpoint IDs | Done | Source must be null or unicast; destination null, unicast or broadcast; 1-7 rejected |
+| DSP0236 8.4 | Transmission unit sizes | Constant only | `BaselineTransmissionUnit`; per-message rules belong to assembly |
+| DSP0236 8.6-8.10 | Message assembly, dropped packets and messages | Partial | Header version check only; the rest needs endpoint state (milestone 2) |
+| DSP0236 8.12, Table 3; DSP0239 Table 1 | Message type codes | Done | 0x00-0x09, 0x7E, 0x7F; other values are reserved but parsed |
+| DSP0236 9-13 | Routing, discovery, control messages | Not implemented | Milestones 2 and 3 |
+
+The header layout is the one used by the SMBus/I2C, I3C and PCIe VDM bindings; DSP0236 allows a binding to move the
+sub-fields, in which case the binding translates. Like Linux AF_MCTP, `Packet.Validate` rejects packets with no
+payload byte and reserved or broadcast source EIDs; unlike Linux it ignores the reserved header bits instead of
+rejecting them, as DSP0236 5.3 requires.
+
+Tested with hand-derived vectors (DSP0236 1.4.0 Tables 1, 2 and 10; DSP0239 1.12.0 Table 1), round trips over every
+flags byte, truncation at every offset, `testing.AllocsPerRun` (0 allocations for decode, validate and encode),
+`FuzzPacket`, and on amd64, 386, and GOOS=tamago arm64/arm builds. Not yet tested against another implementation.

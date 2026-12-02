@@ -14,9 +14,9 @@ A box is ticked only when the item is implemented and tested as described in the
 - [x] Pinned specification revisions in `docs/standards.md`; test vector provenance rules in `docs/interop.md`.
 - [ ] Dagger `check` (format, vet, race test, 386 test, TamaGo build). Written and type-checked; not yet run.
 - [ ] Vanity import mapping for `src.kyanite.computer/dmtf` and a public repository.
-- [ ] MCTP transport header view: decode, validate, encode; special EIDs; message types (DSP0236, DSP0239).
-- [ ] Message type / IC byte of the first packet of a message.
-- [ ] Hand-derived vectors, truncation at every offset, fuzzing, zero-allocation tests.
+- [x] MCTP transport header view: decode, validate, encode; special EIDs; message types (DSP0236, DSP0239).
+- [x] Message type / IC byte of the first packet of a message.
+- [x] Hand-derived vectors, truncation at every offset, fuzzing, zero-allocation tests.
 
 ## 2. Bounded MCTP data plane
 

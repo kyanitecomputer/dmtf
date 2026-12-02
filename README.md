@@ -35,6 +35,9 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 - `mctp`: the MCTP base protocol (DSP0236, DSP0239): packet header views, a `Fragmenter` that splits messages into
   packets, a bounded `Reassembler`, and an `Endpoint` that matches responses to the message tags it owns. Routing,
   bridging and control messages are not implemented yet.
+- `mctp/smbus`: the SMBus/I2C transport binding (DSP0237): block write framing with PEC, and a `Port` that sends and
+  receives packets through `Writer` and `Receiver` interfaces matching the Kyanite embedded-go-hal `i2c` package,
+  without importing it.
 
 The planned packages and their order are in [ROADMAP.md](ROADMAP.md).
 

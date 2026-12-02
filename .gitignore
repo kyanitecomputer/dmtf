@@ -1,0 +1,15 @@
+# Build artifacts
+/bin/
+*.test
+*.out
+
+# Coverage and profiling output
+*.prof
+coverage.*
+
+# Local workspace files; the module is consumed standalone.
+go.work
+go.work.sum
+
+# DMTF specification PDFs are not redistributed; fetch them from dmtf.org.
+*.pdf

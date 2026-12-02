@@ -1,0 +1,68 @@
+# DMTF
+
+DMTF is an experimental, dependency-free Go implementation of the DMTF binary platform management protocols: MCTP,
+NC-SI (including NC-SI and Ethernet over MCTP), PLDM and SPDM. It is aimed at bare-metal BMC firmware running on
+TamaGo, and runs on any Go target.
+
+Part of the [Kyanite](https://github.com/kyanitecomputer) stack. This is an independent implementation, not affiliated
+with or endorsed by DMTF.
+
+> **Status:** experimental — nothing is implemented yet; expect breaking changes.
+
+## Design
+
+- One module, one package per protocol. Import only what you use; nothing is registered globally.
+- No third-party dependencies, and no dependency on Kyanite `core`, `redfish`, the HAL, lneto or any SoC. Applications
+  such as Cairn connect the protocols to hardware, network stacks and Redfish.
+- Wire types are views over caller-owned byte slices, with explicit validation. Decoding and encoding do not allocate.
+- Protocol engines take caller-supplied buffers, storage, time and transport. They start no goroutines, do not sleep,
+  do not read the wall clock and do not panic on hostile input.
+- Upper-layer protocols do not depend on MCTP. Their MCTP bindings live in a `mctp` subpackage (`ncsi/mctp`,
+  `pldm/mctp`, `spdm/mctp`), so SPDM over PCIe DOE, for example, does not import the MCTP engine:
+
+  ```go
+  import (
+      "src.kyanite.computer/dmtf/mctp"
+      "src.kyanite.computer/dmtf/ncsi"
+      ncsimctp "src.kyanite.computer/dmtf/ncsi/mctp"
+  )
+  ```
+
+The full design is in [docs/architecture.md](docs/architecture.md).
+
+## Packages
+
+No protocol packages yet. The planned packages and their order are in [ROADMAP.md](ROADMAP.md).
+
+## Standards
+
+The specification revisions each package is written against, and what is implemented, are listed in
+[docs/standards.md](docs/standards.md). How test vectors are sourced and which implementations are used for
+interoperability testing is described in [docs/interop.md](docs/interop.md).
+
+## Development
+
+```sh
+go test ./...
+go vet ./...
+```
+
+The CI pipeline also runs the tests on a 32-bit target and builds the packages with the TamaGo compiler:
+
+```sh
+dagger call check
+```
+
+## Contributing
+
+See the org-wide [CONTRIBUTING guide](https://github.com/kyanitecomputer/.github/blob/main/CONTRIBUTING.md).
+Contributions are dual-licensed.
+
+## Security
+
+See the org-wide [SECURITY policy](https://github.com/kyanitecomputer/.github/blob/main/SECURITY.md).
+
+## License
+
+Dual-licensed under either of Apache-2.0 ([LICENSE-APACHE](LICENSE-APACHE)) or
+MIT ([LICENSE-MIT](LICENSE-MIT)) at your option.

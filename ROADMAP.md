@@ -20,13 +20,16 @@ A box is ticked only when the item is implemented and tested as described in the
 
 ## 2. Bounded MCTP data plane
 
-- [ ] Packetization of a message into caller scratch at a given transmission unit (baseline 64 bytes).
-- [ ] Bounded reassembly keyed by message terminus (source EID or physical address, TO, tag) and ingress; sequence,
-      SOM restart, transmission unit and timeout rules of DSP0236 8.6-8.10.
-- [ ] Tag allocation and expiry per peer; replies with TO cleared; unsolicited messages.
-- [ ] Deterministic endpoint loop with caller-supplied ticks and defined transmit commit/backpressure semantics.
-- [ ] Two simulated endpoints exchanging messages over a fake binding and clock; exact transmission unit boundaries,
-      interleaved peers, exhaustion and recovery.
+- [x] Packetization of a message into caller scratch at a given transmission unit (baseline 64 bytes): `Fragmenter`.
+- [x] Bounded reassembly keyed by message terminus (source EID or physical address, TO, tag) and ingress; sequence,
+      SOM restart, transmission unit and timeout rules of DSP0236 8.6-8.10: `Reassembler`.
+- [x] Tag allocation and expiry per peer; replies with TO cleared; reserved tags for request sequences; broadcast
+      requests; requests by physical address.
+- [x] Deterministic endpoint with caller-supplied time (`Endpoint`, `Expire`, `NextDeadline`). Transmit backpressure
+      is left to the caller: a `Fragmenter` writes each packet to a caller buffer, which can be resent unchanged.
+- [x] Two simulated endpoints exchanging messages over an in-memory link and a fake clock; exact transmission unit
+      boundaries, interleaved peers, exhaustion and recovery.
+- [ ] Routing between several ports and bridging (DSP0236 9), when a board needs it.
 
 ## 3. MCTP control and SMBus/I2C binding
 

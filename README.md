@@ -7,7 +7,7 @@ TamaGo, and runs on any Go target.
 Part of the [Kyanite](https://github.com/kyanitecomputer) stack. This is an independent implementation, not affiliated
 with or endorsed by DMTF.
 
-> **Status:** experimental — only the MCTP packet layer exists so far; expect breaking changes.
+> **Status:** experimental — only MCTP messaging exists so far; expect breaking changes.
 
 ## Design
 
@@ -32,8 +32,9 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 
 ## Packages
 
-- `mctp`: MCTP transport header view, validation and encoding; endpoint ID classes; message type codes and the
-  IC/message type byte (DSP0236, DSP0239). Fragmentation, reassembly, tags and routing are not implemented yet.
+- `mctp`: the MCTP base protocol (DSP0236, DSP0239): packet header views, a `Fragmenter` that splits messages into
+  packets, a bounded `Reassembler`, and an `Endpoint` that matches responses to the message tags it owns. Routing,
+  bridging and control messages are not implemented yet.
 
 The planned packages and their order are in [ROADMAP.md](ROADMAP.md).
 

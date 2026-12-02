@@ -15,9 +15,9 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 
 | Document | Title | Revision | Published | Package | Status |
 | --- | --- | --- | --- | --- | --- |
-| DSP0236 | MCTP Base Specification | 1.4.0 | 2026-09-07 | `mctp` | Partial: packet layer |
+| DSP0236 | MCTP Base Specification | 1.4.0 | 2026-09-07 | `mctp` | Partial: packets, messages, tags |
 | DSP0239 | MCTP IDs and Codes | 1.12.0 | 2026-04-11 | `mctp` | Partial: message type codes |
-| DSP0237 | MCTP SMBus/I2C Transport Binding | 1.2.0 | 2020-04-06 | `mctp/smbus` | Not implemented |
+| DSP0237 | MCTP SMBus/I2C Transport Binding | 1.2.0 | 2020-04-06 | `mctp/smbus` | Not implemented; timing defaults used by `mctp` |
 | DSP0233 | MCTP I3C Transport Binding | 1.0.1 | 2024-03-25 | `mctp/i3c` | Not implemented |
 | DSP0238 | MCTP PCIe VDM Transport Binding | 1.4.0 | 2026-02-28 | `mctp/pcie` | Not implemented |
 | DSP0283 | MCTP USB Transport Binding | 1.1.1 | 2026-10-08 | — | Not planned yet |
@@ -67,16 +67,37 @@ was tested. Rows are added as packages land.
 | DSP0236 5.3 | Reserved fields | Done | Header reserved bits are ignored when read and written as zero |
 | DSP0236 8.2, Table 1 | Transport header, IC bit, message type byte | Done | `Packet`, `Header`, `ParseTypeByte`, `TypeByte` |
 | DSP0236 8.3, Table 2 | Special endpoint IDs | Done | Source must be null or unicast; destination null, unicast or broadcast; 1-7 rejected |
-| DSP0236 8.4 | Transmission unit sizes | Constant only | `BaselineTransmissionUnit`; per-message rules belong to assembly |
-| DSP0236 8.6-8.10 | Message assembly, dropped packets and messages | Partial | Header version check only; the rest needs endpoint state (milestone 2) |
+| DSP0236 8.2, Table 1 | Tag owner bit, message tags, packet sequence numbers | Done | `Endpoint` allocates tags per peer and matches responses; `Fragmenter` numbers packets; each message starts one past the previous message's last packet, as recommended |
+| DSP0236 8.4 | Transmission unit sizes | Done | `Fragmenter` sends equal-size packets of at least the baseline and a shorter last one; `Reassembler` drops packets above its configured unit and messages that break the size rules |
+| DSP0236 8.6-8.10 | Message assembly, dropped packets and messages | Done | `Reassembler`, `Endpoint`; see the notes below. Message integrity checks are left to the message type |
 | DSP0236 8.12, Table 3; DSP0239 Table 1 | Message type codes | Done | 0x00-0x09, 0x7E, 0x7F; other values are reserved but parsed |
-| DSP0236 9-13 | Routing, discovery, control messages | Not implemented | Milestones 2 and 3 |
+| DSP0236 8.17 | Peer transactions by physical address | Done | Null EIDs; tags and assembly keyed by `LinkAddr` |
+| DSP0236 9 | Bridging and routing | Not implemented | One endpoint, routing chosen by the caller (`Route`) |
+| DSP0236 12-13 | Control messages | Not implemented | Milestone 3 |
+| DSP0237 Table 9 | MT3, MT3a, MT4 timing | Defaults only | `DefaultReassemblyTimeout` (1 s, above MT3a + MT3); `DefaultTagTimeout` (6 s, MT4 max) |
 
 The header layout is the one used by the SMBus/I2C, I3C and PCIe VDM bindings; DSP0236 allows a binding to move the
 sub-fields, in which case the binding translates. Like Linux AF_MCTP, `Packet.Validate` rejects packets with no
 payload byte and reserved or broadcast source EIDs; unlike Linux it ignores the reserved header bits instead of
 rejecting them, as DSP0236 5.3 requires.
 
+Message assembly follows DSP0236 8.6-8.10 where implementations differ:
+
+- A new start packet ends the assembly in progress for the same terminus and begins a new one (8.9). Linux drops both
+  messages.
+- A sequence error, a size violation or overflow drops the whole message at once (8.9). Linux drops only the packet
+  and lets the message time out; mctp-rs keeps the buffer occupied until it times out.
+- A packet above the supported transmission unit is dropped before assembly and does not end the message in
+  progress (8.7).
+- The first packet of a multi-packet message must reach the baseline transmission unit, later packets must match it,
+  and the last may be shorter (8.4.2). Neither Linux nor mctp-rs checks this.
+- The reassembly timeout runs from the last accepted packet (8.9, "too much time between packets"). Linux and mctp-rs
+  time the whole message from its first packet.
+- Assembly is keyed by port, source EID (or physical address for a null source), tag owner bit and tag (8.6).
+
 Tested with hand-derived vectors (DSP0236 1.4.0 Tables 1, 2 and 10; DSP0239 1.12.0 Table 1), round trips over every
-flags byte, truncation at every offset, `testing.AllocsPerRun` (0 allocations for decode, validate and encode),
-`FuzzPacket`, and on amd64, 386, and GOOS=tamago arm64/arm builds. Not yet tested against another implementation.
+flags byte, truncation at every offset, step tables for every assembly rule above, two endpoints exchanging requests
+and responses over an in-memory link with a fake clock (including broadcast, physical addressing, reserved tags, tag
+exhaustion and expiry), `testing.AllocsPerRun` (0 allocations for decode, validate and encode, and for a steady-state
+multi-packet request and response), four fuzz targets, and on amd64, 386, and GOOS=tamago arm64/arm builds. Not yet
+tested against another implementation.

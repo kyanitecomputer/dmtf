@@ -5,18 +5,28 @@
 // base protocol, DMTF DSP0236 1.4.0, with message type codes from DSP0239
 // 1.12.0.
 //
-// This package currently provides the wire layer only: [Packet] reads the
-// four-byte MCTP transport header and payload of one packet, [Header] encodes
-// one, and [ParseTypeByte] and [TypeByte] handle the IC bit and message type
-// that start every message body. Fragmentation, reassembly, tags and routing
-// are not implemented yet.
+// The package has two layers:
+//
+//   - The wire layer: [Packet] reads the four-byte MCTP transport header and
+//     payload of one packet, [Header] encodes one, and [ParseTypeByte] and
+//     [TypeByte] handle the IC bit and message type that start every message.
+//   - The message layer: [Fragmenter] splits a message into packets,
+//     [Reassembler] assembles packets into messages, and [Endpoint] combines
+//     them with the message tags it owns, so that responses are matched to
+//     requests.
+//
+// Routing between ports, bridging and MCTP control messages are not
+// implemented yet.
 //
 // A packet here is the transport header followed by the packet payload. The
 // physical medium-specific header and trailer (for example SMBus addressing
-// and PEC) belong to the transport binding and are not part of it.
+// and PEC) belong to the transport binding and are not part of it; the binding
+// reports where a packet came from as a [LinkAddr].
 //
-// Decoding, validation and encoding do not allocate, and hostile input returns
-// an error rather than panicking.
+// Nothing reads a clock: time is passed in as [Time]. Receiving and sending
+// do not allocate after initialization, nothing starts goroutines, and
+// hostile input returns an error rather than panicking. None of the types are
+// safe for concurrent use.
 package mctp
 
 import "errors"
@@ -68,6 +78,59 @@ var (
 
 	// ErrShortBuffer is returned when an encode destination is too small.
 	ErrShortBuffer = errors.New("mctp: destination buffer too small")
+)
+
+// Errors returned while receiving packets. Each one means the packet, and
+// where stated the message being assembled, was dropped as DSP0236 8.7 to
+// 8.10 require. None of them leaves the receiver in an inconsistent state.
+var (
+	// ErrDestination is returned for a packet addressed to another EID.
+	ErrDestination = errors.New("mctp: packet not addressed to this endpoint")
+
+	// ErrTransmissionUnit is returned for a packet whose payload is larger
+	// than the receiver accepts, a first packet of a multi-packet message
+	// that is shorter than the baseline transmission unit, or a later packet
+	// whose size differs from the first. In the last two cases the message
+	// is dropped. NewFragmenter returns it for a transmission unit below the
+	// baseline.
+	ErrTransmissionUnit = errors.New("mctp: transmission unit out of range")
+
+	// ErrUnexpectedPacket is returned for a packet that continues a message
+	// whose first packet was not received, or whose assembly was dropped or
+	// timed out.
+	ErrUnexpectedPacket = errors.New("mctp: packet does not continue a message")
+
+	// ErrSequence is returned for a packet whose sequence number does not
+	// follow the previous packet of its message; the message is dropped.
+	ErrSequence = errors.New("mctp: out-of-sequence packet")
+
+	// ErrMessageTooLarge is returned when a message outgrows its reassembly
+	// buffer; the message is dropped.
+	ErrMessageTooLarge = errors.New("mctp: message larger than reassembly buffer")
+
+	// ErrNoSlot is returned for the first packet of a multi-packet message
+	// when every reassembly buffer is in use.
+	ErrNoSlot = errors.New("mctp: no free reassembly buffer")
+
+	// ErrUnexpectedResponse is returned for a message without the tag owner
+	// bit whose tag this endpoint does not hold for the sender: a response
+	// to no outstanding request, or one that arrived after its tag expired.
+	ErrUnexpectedResponse = errors.New("mctp: response without a matching request tag")
+)
+
+// Errors returned while sending.
+var (
+	// ErrTagUnavailable is returned when no message tag can be allocated:
+	// all eight tags for the peer are in use, or the tag table is full. It
+	// is also returned for a tag that was not reserved.
+	ErrTagUnavailable = errors.New("mctp: no message tag available")
+
+	// ErrNotRequest is returned when replying to a message that was not sent
+	// by a tag owner, which therefore expects no response.
+	ErrNotRequest = errors.New("mctp: message is not a request")
+
+	// ErrConfig is returned by Init for an invalid configuration.
+	ErrConfig = errors.New("mctp: invalid configuration")
 )
 
 // EID is an MCTP endpoint ID (DSP0236 8.3).

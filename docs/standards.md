@@ -17,7 +17,7 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 | --- | --- | --- | --- | --- | --- |
 | DSP0236 | MCTP Base Specification | 1.4.0 | 2026-09-07 | `mctp` | Partial: packets, messages, tags |
 | DSP0239 | MCTP IDs and Codes | 1.12.0 | 2026-04-11 | `mctp` | Partial: message type codes |
-| DSP0237 | MCTP SMBus/I2C Transport Binding | 1.2.0 | 2020-04-06 | `mctp/smbus` | Not implemented; timing defaults used by `mctp` |
+| DSP0237 | MCTP SMBus/I2C Transport Binding | 1.2.0 | 2020-04-06 | `mctp/smbus` | Partial: framing, PEC, retries |
 | DSP0233 | MCTP I3C Transport Binding | 1.0.1 | 2024-03-25 | `mctp/i3c` | Not implemented |
 | DSP0238 | MCTP PCIe VDM Transport Binding | 1.4.0 | 2026-02-28 | `mctp/pcie` | Not implemented |
 | DSP0283 | MCTP USB Transport Binding | 1.1.1 | 2026-10-08 | — | Not planned yet |
@@ -101,3 +101,27 @@ and responses over an in-memory link with a fake clock (including broadcast, phy
 exhaustion and expiry), `testing.AllocsPerRun` (0 allocations for decode, validate and encode, and for a steady-state
 multi-packet request and response), four fuzz targets, and on amd64, 386, and GOOS=tamago arm64/arm builds. Not yet
 tested against another implementation.
+
+### `mctp/smbus`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0237 6.3, Figure 1, Table 1 | Packet format: command code 0x0F, byte count, source address with bit 0 set, PEC | Done | `Encode`, `Decode`; frames exclude the destination address byte, which the controller sends, but the PEC covers it |
+| DSP0237 6.3 | Transmission unit | Done | At most 250 bytes of payload (byte count ≤ 255); `MaxTransmissionUnit`, `MaxFrame` |
+| DSP0237 6.4 | Bridges and packet formatting | Not implemented | No bridging |
+| DSP0237 6.5, 6.9 | MCTP discovery, SMBus ARP and UDIDs | Not implemented | Static addresses |
+| DSP0237 6.12 | Address ACK | Controller | The driver must always ACK its target addresses |
+| DSP0237 6.13 | Fairness arbitration | Controller | Bus timing; outside this package |
+| DSP0237 6.14, Table 8 PN1 | NACK window and packet retries | Done / controller | `Port.Send` retries retryable failures up to 8 times; NACKing transfers it cannot buffer is the driver's job (`i2c.Target` docs) |
+| DSP0237 Table 9 | Control message timing | Defaults only | See `mctp` above |
+
+Non-MCTP transfers to the same address, such as IPMB (source bit 0 clear) or other command codes, are reported as
+`ErrSourceAddress` and `ErrCommandCode` so the caller can hand them elsewhere.
+
+Tested with a frame vector derived from DSP0237 Figure 1 and Table 1, whose PEC was computed with a separate CRC-8
+implementation that reproduces the CRC-8/SMBUS catalogue check value (0xF4 for "123456789"); every single-bit error in
+the vector is detected; byte count, source bit, command code and address errors; NACK retry limits; multi-packet
+requests and responses between two `mctp.Endpoint`s over an in-memory I2C segment at the baseline and the largest
+transmission unit; 0 allocations for `Send` and `Receive`; `FuzzDecode`; and a compile-time check that embedded-go-hal's
+`i2c.Writer`, `i2c.TargetReceiver` and `i2c.Target` satisfy this package's interfaces. Not yet tested on hardware or
+against Linux `mctp-i2c`.

@@ -35,7 +35,9 @@ A box is ticked only when the item is implemented and tested as described in the
 
 - [ ] Control message codecs: Set/Get Endpoint ID, Get Endpoint UUID, Get MCTP Version Support, Get Message Type
       Support.
-- [ ] DSP0237 framing and PEC; target-mode reception separate from controller transmission.
+- [x] DSP0237 framing and PEC; target-mode reception separate from controller transmission (`mctp/smbus`, matching
+      the embedded-go-hal `i2c.Writer` and `i2c.TargetReceiver` interfaces); NACK retries (PN1).
+- [ ] ASPEED I2C controller and target driver in aspeed-go implementing those interfaces; first exchange on hardware.
 - [ ] Linux AF_MCTP adapter (host, separate from the bare-metal engine) and a hardware adapter; captured
       bidirectional control exchange.
 

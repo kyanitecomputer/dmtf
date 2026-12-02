@@ -35,6 +35,10 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 - `mctp`: the MCTP base protocol (DSP0236, DSP0239): packet header views, a `Fragmenter` that splits messages into
   packets, a bounded `Reassembler`, and an `Endpoint` that matches responses to the message tags it owns. Routing,
   bridging and control messages are not implemented yet.
+- `mctp/smbus`: the SMBus/I2C transport binding (DSP0237): block write framing with PEC, and a `Port` that sends and
+  receives packets through `Writer` and `Receiver` interfaces shaped like `i2c.Writer` and `i2c.TargetReceiver` of
+  [embedded-go-hal#2](https://github.com/kyanitecomputer/embedded-go-hal/pull/2), which is still open and not on that
+  repository's main branch, without importing it.
 - `ncsi`: NC-SI control packet codec (DSP0222): every command of the management controller's startup, link,
   filter and statistics set, responses with reason codes, AENs, and a `Manager` that probes packages and channels,
   configures one for pass-through and watches its link. No I/O: the caller moves the packets.

@@ -33,6 +33,8 @@ copy code from them; in particular keep GPL-licensed code out of this Apache-2.0
 | [OpenBMC libpldm](https://github.com/openbmc/libpldm) | Apache-2.0 | PLDM base, platform, FRU and firmware update codecs |
 | [DMTF libspdm](https://github.com/DMTF/libspdm) and spdm-emu | BSD-3-Clause | SPDM requester/responder, transcripts and secured messages |
 | [CodeConstruct mctp-ncsi](https://github.com/CodeConstruct/mctp-ncsi) | GPL-2.0 | NC-SI over MCTP prototype |
+| [CodeConstruct mctp-rs](https://github.com/CodeConstruct/mctp-rs) | MIT OR Apache-2.0 | Rust MCTP stack (`mctp-estack`), I2C/serial/USB bindings, PLDM crates; design reference and future peer |
+| [lneto](https://github.com/soypat/lneto) | BSD-3-Clause | Bare-metal Go TCP/IP stack; design reference only (packet views, caller-driven time, bounded tables) |
 
 Licenses as reported by each repository on 2026-12-02; check again before relying on them.
 

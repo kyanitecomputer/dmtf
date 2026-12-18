@@ -26,7 +26,7 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 
 | Document | Title | Revision | Published | Package | Status |
 | --- | --- | --- | --- | --- | --- |
-| DSP0222 | Network Controller Sideband Interface (NC-SI) | 1.2.1 | 2026-08-25 | `ncsi` | Not implemented |
+| DSP0222 | Network Controller Sideband Interface (NC-SI) | 1.2.1 | 2026-08-25 | `ncsi`, `ncsi/rbt` | Partial: control packets, MC startup and link monitoring over RBT |
 | DSP0261 | NC-SI over MCTP Binding | 1.3.1 | 2024-08-29 | `ncsi/mctp`, `mctp/ethernet` | Not implemented |
 
 ### PLDM
@@ -80,3 +80,34 @@ rejecting them, as DSP0236 5.3 requires.
 Tested with hand-derived vectors (DSP0236 1.4.0 Tables 1, 2 and 10; DSP0239 1.12.0 Table 1), round trips over every
 flags byte, truncation at every offset, `testing.AllocsPerRun` (0 allocations for decode, validate and encode),
 `FuzzPacket`, and on amd64, 386, and GOOS=tamago arm64/arm builds. Not yet tested against another implementation.
+
+### `ncsi` and `ncsi/rbt`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0222 8.1, Table 9 | RBT Ethernet framing: broadcast destination, EtherType 0x88F8, 46-byte minimum payload | Done | `ncsi/rbt`; frames carry no FCS |
+| DSP0222 8.2, Tables 10-13 | Control packet header, payload padding, checksum, response and reason codes | Done | `Header`, `AppendCommand`, `ParseResponse`; a zero checksum is accepted, any other is verified |
+| DSP0222 8.2.6-8.2.8, 8.5.1-8.5.4 | AEN packets | Partial | `ParseAEN`; link status change, configuration required, host driver status; delayed response ready and OEM AENs are parsed but not interpreted |
+| DSP0222 8.4.3-8.4.18 | Clear Initial State, Select/Deselect Package, Enable/Disable Channel, Reset Channel, Enable/Disable Channel Network TX | Done | request types; responses carry no data |
+| DSP0222 8.4.19-8.4.24 | AEN Enable, Set Link, Get Link Status | Done | `LinkStatus` decodes the link flag, speed and duplex including the extended field |
+| DSP0222 8.4.25-8.4.30 | VLAN filter commands | Requests only | the manager does not use them |
+| DSP0222 8.4.31-8.4.42 | Set MAC Address, broadcast and global multicast filters, flow control | Done | |
+| DSP0222 8.4.43-8.4.48 | Get Version ID, Get Capabilities, Get Parameters | Done | typed decoders |
+| DSP0222 8.4.49-8.4.56 | Statistics, Get Package Status | Partial | NC-SI and pass-through statistics and package status decode; controller packet statistics returns its data raw |
+| DSP0222 8.4.57-8.4.117 | PCIe, partition, boot, Fibre Channel and InfiniBand commands | Not implemented | `Raw` can carry them |
+| DSP0222 8.4.118 | OEM command | Done | enterprise number and raw vendor data |
+| DSP0222 6.1.14.2 | MC startup: discover packages, then channels, initialize, enable | Done | `Manager`; hardware arbitration is disabled, so each probed package is deselected before the next is selected |
+| DSP0222 6.8.3, Table 280 | Command timeout, three tries, same IID on retry, T5 | Done | `Config.ResponseTimeout` (default 100 ms, above T5 = 50 ms) and `Tries` |
+| DSP0222 6.1.8, 8.5.2 | Reset of the NC, Configuration Required AEN | Done | Get Link Status polling sees "initialization required" and configures again; the AEN waits T4 |
+| DSP0222 6.1.14.3 | Hardware arbitration | Not implemented | |
+| DSP0222 8.2.4.1 | Delayed response | Not implemented | the manager never sets the enable bit of Select Package |
+| DSP0261 | NC-SI over MCTP | Not implemented | `ncsi/mctp` |
+
+Tested with command packets derived by hand from the layouts of Tables 10, 24, 26, 41, 66 and 72 whose checksums were
+computed with a separate script, every request payload, truncation and checksum damage, every typed decoder, a table
+of the link speed encodings, the manager against a model of a network controller (package and channel states, the
+Initial State, selected packages, rejected and unanswered commands) with a fake clock: startup order, retries with the
+same IID, backoff, package scans and channel choice, resets, AENs, capability dependent steps, bad packets. Four fuzz
+targets, `testing.AllocsPerRun` for encoding, and amd64 and 386 runs. Responses recorded from the NC-SI model of femu
+(a Rust implementation written from the specification) decode, checksums included. The manager has not talked to a real
+network controller yet; the model it is tested against was written from the specification.

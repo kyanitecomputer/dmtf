@@ -43,6 +43,16 @@ A box is ticked only when the item is implemented and tested as described in the
 - [ ] Read-only queries, capabilities, channel initialization subset, Get Supported Media.
 - [ ] Real request/response with a recorded NIC, firmware and binding.
 
+## 4a. NC-SI over RBT (management controller)
+
+- [x] DSP0222 control packet codec: every command of the startup, link, filter and statistics set, responses with
+      reason codes, AENs, OEM and raw commands.
+- [x] `rbt` Ethernet framing.
+- [x] `Manager`: probes packages and channels, configures one, polls the link, follows AENs, retries and backs off;
+      deterministic with a caller-supplied clock.
+- [ ] Real command/response with a network controller, recorded in [docs/interop.md](docs/interop.md).
+- [ ] Hardware arbitration, delayed responses, VLAN filters in the manager.
+
 ## 5. Ethernet over MCTP
 
 - [ ] Message type 0x03, 1518-byte nominal frames, flow control separate from NC-SI control.

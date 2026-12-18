@@ -35,6 +35,11 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 - `mctp`: MCTP transport header view, validation and encoding; endpoint ID classes; message type codes and the
   IC/message type byte (DSP0236, DSP0239). Fragmentation, reassembly, tags and routing are not implemented yet.
 
+- `ncsi`: NC-SI control packet codec (DSP0222): every command of the management controller's startup, link,
+  filter and statistics set, responses with reason codes, AENs, and a `Manager` that probes packages and channels,
+  configures one for pass-through and watches its link. No I/O: the caller moves the packets.
+- `ncsi/rbt`: the Ethernet framing of NC-SI over RBT (EtherType 0x88F8).
+
 The planned packages and their order are in [ROADMAP.md](ROADMAP.md).
 
 ## Standards

@@ -7,9 +7,11 @@
 // This package contains no code. Each protocol lives in its own package and is
 // imported directly:
 //
-//	src.kyanite.computer/dmtf/mctp   MCTP base protocol (DSP0236)
+//	src.kyanite.computer/dmtf/mctp       MCTP base protocol (DSP0236)
+//	src.kyanite.computer/dmtf/ncsi       NC-SI control packets and manager (DSP0222)
+//	src.kyanite.computer/dmtf/ncsi/rbt   NC-SI over RBT Ethernet framing
 //
-// Further packages (mctp bindings, ncsi, pldm, spdm) are added as their
+// Further packages (mctp bindings, pldm, spdm) are added as their
 // implementations land; see ROADMAP.md and docs/standards.md for the current
 // scope and the specification revisions each package targets.
 //

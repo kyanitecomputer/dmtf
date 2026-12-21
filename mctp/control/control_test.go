@@ -116,7 +116,8 @@ func TestStrings(t *testing.T) {
 	}
 }
 
-// Request bodies from DSP0236 Table 12 to Table 22, Table 31 and Table 39.
+// Request bodies from DSP0236 Table 12 to Table 22, Table 28 to Table 31
+// and Table 39.
 func TestRequestVectors(t *testing.T) {
 	for _, tt := range []struct {
 		req Request
@@ -131,6 +132,9 @@ func TestRequestVectors(t *testing.T) {
 		{GetMessageTypeSupportRequest{}, 5, []byte{0x85, 0x05}},
 		{GetVendorDefinedMessageSupportRequest{Selector: 1}, 6, []byte{0x86, 0x06, 0x01}},
 		{ResolveEndpointIDRequest{Target: 0x20}, 7, []byte{0x87, 0x07, 0x20}},
+		{PrepareForEndpointDiscoveryRequest{}, 9, []byte{0x89, 0x0B}},
+		{EndpointDiscoveryRequest{}, 10, []byte{0x8A, 0x0C}},
+		{DiscoveryNotifyRequest{}, 11, []byte{0x8B, 0x0D}},
 		{GetNetworkIDRequest{}, 8, []byte{0x88, 0x0E}},
 		{QueryEndpointAdvancedCapabilitiesRequest{}, 31, []byte{0x9F, 0x15}},
 	} {

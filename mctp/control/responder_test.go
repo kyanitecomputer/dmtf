@@ -253,6 +253,113 @@ func TestSameBusTwoAddresses(t *testing.T) {
 	}
 }
 
+// TestDiscovery follows full endpoint discovery as DSP0283 Figure 12 shows
+// it (DSP0236 13.14, 13.15).
+func TestDiscovery(t *testing.T) {
+	b := newBench(t, ResponderConfig{Discovery: true})
+	if b.r.Discovered() {
+		t.Fatal("discovered before assignment")
+	}
+	for _, req := range []Request{PrepareForEndpointDiscoveryRequest{}, EndpointDiscoveryRequest{}} {
+		r, src := b.exchange(t, mctp.EIDBroadcast, ownerLink, req)
+		if r.Code != CodeSuccess || len(r.Data) != 0 || src != mctp.EIDNull {
+			t.Errorf("%v: %v % x from %v", req.Command(), r.Code, r.Data, src)
+		}
+	}
+	b.exchange(t, mctp.EIDNull, ownerLink, SetEndpointIDRequest{Operation: OpSetEID, EID: 0x0A})
+	if !b.r.Discovered() {
+		t.Fatal("Set Endpoint ID left the endpoint undiscovered")
+	}
+
+	// A discovered endpoint ignores Endpoint Discovery until it is prepared
+	// again, and then answers by physical address although it has an EID.
+	disc := mctp.Message{Source: 0x08, Destination: mctp.EIDBroadcast, Link: ownerLink, TagOwner: true, Type: mctp.TypeControl, Body: []byte{0x80, 0x0C}}
+	if _, ok, err := b.r.Handle(b.device, disc); ok || err != nil {
+		t.Errorf("discovered endpoint answered Endpoint Discovery: %v %v", ok, err)
+	}
+	if _, src := b.exchange(t, mctp.EIDBroadcast, ownerLink, PrepareForEndpointDiscoveryRequest{}); src != mctp.EIDNull || b.r.Discovered() {
+		t.Errorf("prepare: answered from %v, discovered %v", src, b.r.Discovered())
+	}
+	if f, ok, err := b.r.Handle(b.device, disc); !ok || err != nil || f.Header().Source != mctp.EIDNull {
+		t.Errorf("undiscovered endpoint: %v %v from %v", ok, err, f.Header().Source)
+	}
+
+	// Set Discovered sets only the flag (DSP0236 Table 14).
+	b = newBench(t, ResponderConfig{Discovery: true})
+	r, _ := b.exchange(t, mctp.EIDNull, ownerLink, SetEndpointIDRequest{Operation: OpSetDiscovered, EID: 0x0A})
+	if a, _ := ParseEIDAssignment(r.Data); r.Code != CodeSuccess || a != (EIDAssignment{Status: AssignmentAccepted, EID: mctp.EIDNull}) {
+		t.Errorf("Set Discovered: %v %+v", r.Code, a)
+	}
+	if _, _, owned := b.r.BusOwner(); !b.r.Discovered() || owned || b.device.EID() != mctp.EIDNull {
+		t.Errorf("Set Discovered: discovered %v, bus owner %v, EID %v", b.r.Discovered(), owned, b.device.EID())
+	}
+	b.r.Undiscover()
+	if b.r.Discovered() {
+		t.Error("Undiscover left the flag set")
+	}
+	for _, req := range []Request{rawRequest{PrepareForEndpointDiscovery, []byte{0}}, rawRequest{EndpointDiscovery, []byte{0}}} {
+		if r, _ := b.exchange(t, mctp.EIDBroadcast, ownerLink, req); r.Code != CodeInvalidLength {
+			t.Errorf("%v with data: %v", req.Command(), r.Code)
+		}
+	}
+	dgram := disc
+	dgram.Body = []byte{0xC0, 0x0C}
+	if _, ok, err := b.r.Handle(b.device, dgram); ok || err != nil {
+		t.Errorf("Endpoint Discovery datagram: %v %v", ok, err)
+	}
+}
+
+// TestResetEIDKeepsDiscovered checks that Reset EID changes the EID and the
+// bus owner but not the Discovered flag: the specification lists times at
+// which an endpoint sets the flag to undiscovered (13.14), and Set Endpoint ID
+// sets it, but Reset EID is in neither.
+func TestResetEIDKeepsDiscovered(t *testing.T) {
+	for _, discovered := range []bool{false, true} {
+		b := newBench(t, ResponderConfig{Discovery: true, StaticEID: 0x20})
+		if err := b.device.SetEID(0x20); err != nil {
+			t.Fatal(err)
+		}
+		if discovered {
+			b.exchange(t, 0x20, ownerLink, SetEndpointIDRequest{Operation: OpSetEID, EID: 0x30})
+		}
+		if b.r.Discovered() != discovered {
+			t.Fatalf("setup: discovered %v, want %v", b.r.Discovered(), discovered)
+		}
+		b.exchange(t, b.device.EID(), ownerLink, SetEndpointIDRequest{Operation: OpResetEID})
+		if got := b.r.Discovered(); got != discovered {
+			t.Errorf("discovered %v before Reset EID, %v after", discovered, got)
+		}
+		if _, _, owned := b.r.BusOwner(); owned {
+			t.Error("the bus owner survived Reset EID")
+		}
+	}
+}
+
+// TestDiscoveryNotify has the device side announce itself to a bus owner
+// (DSP0236 13.16), as a request and as a datagram.
+func TestDiscoveryNotify(t *testing.T) {
+	var from []mctp.LinkAddr
+	var srcs []mctp.EID
+	b := newBench(t, ResponderConfig{EndpointType: BusOwner, DiscoveryNotify: func(l mctp.LinkAddr, src mctp.EID) {
+		from, srcs = append(from, l), append(srcs, src)
+	}})
+	r, _ := b.exchange(t, mctp.EIDNull, ownerLink, DiscoveryNotifyRequest{})
+	if r.Code != CodeSuccess || len(from) != 1 || from[0] != ownerLink || srcs[0] != 0x08 {
+		t.Errorf("Discovery Notify: %v, calls %v %v", r.Code, from, srcs)
+	}
+	if r, _ := b.exchange(t, mctp.EIDNull, ownerLink, rawRequest{DiscoveryNotify, []byte{0}}); r.Code != CodeInvalidLength || len(from) != 1 {
+		t.Errorf("Discovery Notify with data: %v, %d calls", r.Code, len(from))
+	}
+	dgram := mctp.Message{Source: mctp.EIDNull, Destination: mctp.EIDNull, Link: deviceLink, TagOwner: true, Type: mctp.TypeControl, Body: []byte{0xC0, 0x0D}}
+	if _, ok, err := b.r.Handle(b.device, dgram); ok || err != nil || len(from) != 2 || from[1] != deviceLink || srcs[1] != mctp.EIDNull {
+		t.Errorf("Discovery Notify datagram: %v %v, calls %v %v", ok, err, from, srcs)
+	}
+	// The other discovery commands are for endpoints, not bus owners.
+	if r, _ := b.exchange(t, mctp.EIDBroadcast, ownerLink, EndpointDiscoveryRequest{}); r.Code != CodeUnsupportedCommand {
+		t.Errorf("bus owner without Discovery: %v", r.Code)
+	}
+}
+
 func TestResponderCommands(t *testing.T) {
 	v12, _ := NewVersion(1, 2, 0, 0)
 	b := newBench(t, ResponderConfig{
@@ -335,6 +442,9 @@ func TestResponderErrors(t *testing.T) {
 		{rawRequest{SetEndpointID, []byte{0, 0xFF}}, CodeInvalidData},
 		{SetEndpointIDRequest{Operation: OpResetEID}, CodeInvalidData},
 		{SetEndpointIDRequest{Operation: OpSetDiscovered}, CodeInvalidData},
+		{PrepareForEndpointDiscoveryRequest{}, CodeUnsupportedCommand},
+		{EndpointDiscoveryRequest{}, CodeUnsupportedCommand},
+		{DiscoveryNotifyRequest{}, CodeUnsupportedCommand},
 		{rawRequest{GetEndpointID, []byte{0}}, CodeInvalidLength},
 		{GetEndpointUUIDRequest{}, CodeUnsupportedCommand},
 		{GetNetworkIDRequest{}, CodeUnsupportedCommand},
@@ -401,6 +511,7 @@ func TestResponderDiscards(t *testing.T) {
 		{"tag owner without Rq", msg([]byte{0x00, 0x02}, true), ErrFlags},
 		{"D without Rq", msg([]byte{0x40, 0x02}, false), ErrFlags},
 		{"datagram", msg([]byte{0xC0, 0x02}, true), nil},
+		{"Discovery Notify datagram unsupported", msg([]byte{0xC0, 0x0D}, true), nil},
 	} {
 		if _, ok, err := r.Handle(ep, tt.m); ok || !errors.Is(err, tt.err) {
 			t.Errorf("%s: %v, %v; want discard with %v", tt.name, ok, err, tt.err)

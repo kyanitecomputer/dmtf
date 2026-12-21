@@ -50,7 +50,8 @@ const (
 	// OpResetEID restores the static EID. It is then treated as it was
 	// before any assignment, not as assigned by any bus owner, so the next
 	// OpSetEID is accepted from any bus. This is our reading of DSP0236
-	// 13.4, which says so of the initial static EID.
+	// 13.4, which says so of the initial static EID. The Discovered flag is
+	// left as it is, as Table 14 does not tie it to this operation.
 	OpResetEID SetOperation = 2
 
 	// OpSetDiscovered sets only the Discovered flag.
@@ -193,6 +194,36 @@ func ParseResolveEndpointIDRequest(data []byte) (ResolveEndpointIDRequest, error
 	}
 	return ResolveEndpointIDRequest{Target: mctp.EID(data[0])}, nil
 }
+
+// PrepareForEndpointDiscoveryRequest has endpoints clear their Discovered
+// flag. A bus owner usually broadcasts it.
+type PrepareForEndpointDiscoveryRequest struct{}
+
+// Command returns [PrepareForEndpointDiscovery].
+func (PrepareForEndpointDiscoveryRequest) Command() Command { return PrepareForEndpointDiscovery }
+
+// AppendData appends nothing: the request has no data.
+func (PrepareForEndpointDiscoveryRequest) AppendData(d []byte) []byte { return d }
+
+// EndpointDiscoveryRequest asks endpoints whose Discovered flag is clear to
+// answer. A bus owner usually broadcasts it.
+type EndpointDiscoveryRequest struct{}
+
+// Command returns [EndpointDiscovery].
+func (EndpointDiscoveryRequest) Command() Command { return EndpointDiscovery }
+
+// AppendData appends nothing: the request has no data.
+func (EndpointDiscoveryRequest) AppendData(d []byte) []byte { return d }
+
+// DiscoveryNotifyRequest tells the bus owner that the sending endpoint came
+// online and may need an EID.
+type DiscoveryNotifyRequest struct{}
+
+// Command returns [DiscoveryNotify].
+func (DiscoveryNotifyRequest) Command() Command { return DiscoveryNotify }
+
+// AppendData appends nothing: the request has no data.
+func (DiscoveryNotifyRequest) AppendData(d []byte) []byte { return d }
 
 // GetNetworkIDRequest asks for the UUID of the MCTP network.
 type GetNetworkIDRequest struct{}

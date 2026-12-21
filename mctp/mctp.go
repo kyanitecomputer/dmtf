@@ -15,8 +15,8 @@
 //     them with the message tags it owns, so that responses are matched to
 //     requests.
 //
-// Routing between ports, bridging and MCTP control messages are not
-// implemented yet.
+// Routing between ports and bridging are not implemented yet. MCTP control
+// messages (DSP0236 12 and 13) are in package control.
 //
 // A packet here is the transport header followed by the packet payload. The
 // physical medium-specific header and trailer (for example SMBus addressing

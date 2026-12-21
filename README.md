@@ -33,8 +33,11 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 ## Packages
 
 - `mctp`: the MCTP base protocol (DSP0236, DSP0239): packet header views, a `Fragmenter` that splits messages into
-  packets, a bounded `Reassembler`, and an `Endpoint` that matches responses to the message tags it owns. Routing,
-  bridging and control messages are not implemented yet.
+  packets, a bounded `Reassembler`, and an `Endpoint` that matches responses to the message tags it owns. Routing
+  and bridging are not implemented yet.
+- `mctp/control`: MCTP control messages (DSP0236 12, 13): the codec for the endpoint and bus owner commands, a
+  `Responder` that answers them for an `Endpoint` (EID assignment, UUID, versions, message types) and a `Requester`
+  that numbers requests and matches their responses.
 - `mctp/smbus`: the SMBus/I2C transport binding (DSP0237): block write framing with PEC, and a `Port` that sends and
   receives packets through `Writer` and `Receiver` interfaces shaped like `i2c.Writer` and `i2c.TargetReceiver` of
   [embedded-go-hal#2](https://github.com/kyanitecomputer/embedded-go-hal/pull/2), which is still open and not on that

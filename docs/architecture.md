@@ -282,8 +282,8 @@ Decisions, and where they came from:
   ARP cache and handler table; no maps, no eviction of live state.
 
 The behaviours where Linux, mctp-rs and the ASPEED iRoT firmware differ from DSP0236 are listed in
-[standards.md](standards.md#mctp). Not in the endpoint yet: routing between ports, bridging, transmission unit
-discovery and control messages.
+[standards.md](standards.md#mctp). Not in the endpoint: routing between ports, bridging and transmission unit
+discovery. Control messages are in `mctp/control`, on top of the endpoint.
 
 ### Memory policy
 

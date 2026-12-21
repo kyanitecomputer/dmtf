@@ -15,7 +15,7 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 
 | Document | Title | Revision | Published | Package | Status |
 | --- | --- | --- | --- | --- | --- |
-| DSP0236 | MCTP Base Specification | 1.4.0 | 2026-09-07 | `mctp` | Partial: packets, messages, tags |
+| DSP0236 | MCTP Base Specification | 1.4.0 | 2026-09-07 | `mctp`, `mctp/control` | Partial: packets, messages, tags, endpoint control commands |
 | DSP0239 | MCTP IDs and Codes | 1.12.0 | 2026-04-11 | `mctp` | Partial: message type codes |
 | DSP0237 | MCTP SMBus/I2C Transport Binding | 1.2.0 | 2020-04-06 | `mctp/smbus` | Partial: framing, PEC, retries |
 | DSP0233 | MCTP I3C Transport Binding | 1.0.1 | 2024-03-25 | `mctp/i3c` | Not implemented |
@@ -73,7 +73,7 @@ was tested. Rows are added as packages land.
 | DSP0236 8.12, Table 3; DSP0239 Table 1 | Message type codes | Done | 0x00-0x09, 0x7E, 0x7F; other values are reserved but parsed |
 | DSP0236 8.17 | Peer transactions by physical address | Done | Null EIDs; tags and assembly keyed by `LinkAddr`; a response to a request sent to the null EID is accepted from any source EID at that physical address, as in Linux, since a device with an EID answers from it |
 | DSP0236 9 | Bridging and routing | Not implemented | One endpoint, routing chosen by the caller (`Route`) |
-| DSP0236 12-13 | Control messages | Not implemented | Milestone 3 |
+| DSP0236 12-13 | Control messages | See `mctp/control` | The commands and their clauses are in that package's table below |
 | DSP0237 Table 9 | MT3, MT3a, MT4 timing | Defaults only | `DefaultReassemblyTimeout` (1 s, above MT3a + MT3); `DefaultTagTimeout` (6 s, MT4 max) |
 
 The header layout is the one used by the SMBus/I2C, I3C and PCIe VDM bindings; DSP0236 allows a binding to move the
@@ -118,6 +118,35 @@ multi-packet request and response), buffer choice with mixed sizes, the limits f
 that must not settle another flow, tag numbers that no response could match twice, a model of the buffer rule that
 checks every outcome and body of random interleaved messages, five fuzz targets (one a long mixed sequence of requests and packets), and on
 amd64, 386, and GOOS=tamago arm64/arm builds. Not yet tested against another implementation.
+
+### `mctp/control`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0236 12.3-12.5, Figure 23 | Control message classes, header, IC bit | Done | `Header`; reserved bit ignored; IC set is discarded |
+| DSP0236 12.6 | One baseline packet per message | Done | `MaxMessage`; requests and responses never exceed it |
+| DSP0236 12.7, Table 11 | TO, Rq and D bit usage | Done | Other combinations are discarded; datagrams too, as none is supported |
+| DSP0236 12.8 | Concurrent command processing | Caller | One request at a time per responder; requesters wait for the response or timeout |
+| DSP0236 13.3, Table 13 | Completion codes | Done | Error responses carry no data |
+| DSP0236 13.4, Table 14 | Set Endpoint ID | Done | Set and force; a set from another bus than the assigning one is rejected; reset to the static EID, after which no bus counts as the assigning one and any bus may set the next EID (our reading: 13.4 says the endpoint does not treat its initial static EID as assigned by a different bus owner, and Reset EID restores that EID); a response that replaces an EID comes from the EID the request was sent to, before the new EID applies, and a first assignment from the new EID (DSP0283 Figure 12); no Discovered flag (no supported binding has one); no EID pools |
+| DSP0236 13.5, Table 15 | Get Endpoint ID | Done | Endpoint and EID type including the static EID pair; medium byte from the binding |
+| DSP0236 13.6, Table 16 | Get Endpoint UUID | Done | Unsupported unless configured |
+| DSP0236 13.7, Table 18 | Get MCTP Version Support | Done | Base and control versions per 13.7.3 and 13.7.4; configured versions per message type; 0x80 for others |
+| DSP0236 13.8, Table 19 | Get Message Type Support | Done | |
+| DSP0236 13.9, Tables 20, 21 | Get Vendor Defined Message Support | Done | PCI and IANA vendor IDs |
+| DSP0236 13.10, Table 22 | Resolve Endpoint ID | Done | Answered through a bus owner's callback |
+| DSP0236 13.17, Table 31 | Get Network ID | Done | Unsupported unless configured |
+| DSP0236 13.24, Table 39 | Query Endpoint Advanced Capabilities | Done | |
+| DSP0236 13.11-13.16, 13.18-13.23, 13.25-13.30 | EID pools, routing, discovery, Query Hop, Resolve UUID, rate limits, interfaces, recovery, device type, transport specific | Not implemented | `ERROR_UNSUPPORTED_CMD` |
+
+Requests carry instance IDs per destination EID; a retry keeps the instance ID and takes a new tag. A response to a
+request sent to the null EID is matched from any EID on that link, as the endpoint does (see `mctp` above).
+
+Tested with request and response vectors built from Tables 12 to 22, 31 and 39, the version encoding examples of 13.7.2
+and the version lists of 13.7.3 and 13.7.4; a bus owner and a device endpoint exchanging every command over a fake
+link, including assignment by physical address, reassignment, rejection from another bus, forcing and static EIDs;
+every discard rule; 100% statement coverage, 16 deliberate code mutations caught; 0 allocations for a request,
+response and match; `FuzzResponder` and `FuzzParse`. Not yet tested against another implementation.
 
 ### `mctp/smbus`
 

@@ -20,7 +20,7 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 | DSP0237 | MCTP SMBus/I2C Transport Binding | 1.2.0 | 2020-04-06 | `mctp/smbus` | Partial: framing, PEC, retries |
 | DSP0233 | MCTP I3C Transport Binding | 1.0.1 | 2024-03-25 | `mctp/i3c` | Not implemented |
 | DSP0238 | MCTP PCIe VDM Transport Binding | 1.4.0 | 2026-02-28 | `mctp/pcie` | Not implemented |
-| DSP0283 | MCTP USB Transport Binding | 1.1.1 | 2026-10-08 | — | Not planned yet |
+| DSP0283 | MCTP USB Transport Binding | 1.1.1 | 2026-10-08 | `mctp/usb` | Partial: framing, both transfer modes |
 
 ### NC-SI
 
@@ -174,6 +174,30 @@ requests and responses between two `mctp.Endpoint`s over an in-memory I2C segmen
 transmission unit; 0 allocations for `Send` and `Receive`; `FuzzDecode`; and a compile-time check that the `i2c.Writer`,
 `i2c.TargetReceiver` and `i2c.Target` of embedded-go-hal#2 satisfy this package's interfaces. That pull request is
 still open, so they are not yet on the HAL's main branch. Not yet tested on hardware or against Linux `mctp-i2c`.
+
+### `mctp/usb`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0283 6.1 | Topology, USB host as bus owner and bridge | Partial | Either side of one link; no bridging between USB devices (6.8) |
+| DSP0283 6.2, Tables 1-6 | Interface and bulk endpoint descriptors | Constants | `Class`, the four subclasses, `Protocol`; descriptors belong to the USB device stack |
+| DSP0283 6.3, Figure 5, Table 7 | MCTP over USB header: DMTF ID 0x1AB4, 13-bit length | Done | `AppendPacket`; the three reserved bits are ignored on receive |
+| DSP0283 6.4.1 | Transfers without packet spanning | Done | Whole packets in one USB packet of at most 512 bytes; several per transfer accepted; packets sent are at most 255 bytes, since DSP0283 1.0 and Linux read an 8-bit length in this mode, and up to 512 accepted |
+| DSP0283 6.4.2 | Transfers with packet spanning | Done | Packets up to 8191 bytes; a transfer that is a multiple of the maximum packet size ends with a zero-length packet; a packet may continue into the next read when the receive buffer filled before the short packet, as Linux allows, and is copied to a bounded carry buffer; a transfer that ends inside a packet is dropped |
+| DSP0283 6.5 | Error handling | Caller | Stalls, resets and USB retries are the controller's; framing errors drop the rest of the transfer |
+| DSP0283 6.6 | Endpoint discovery | Done | Through `mctp/control` with `ResponderConfig.Discovery`; the caller clears the flag after a USB reset (`Undiscover`) |
+| DSP0283 6.9, Table 8 | Physical address | Caller | `Port.Link` names the one peer of the interface; a host may encode device address and interface index in it |
+| DSP0283 6.11, Table 9 | Get Endpoint ID medium-specific byte | Done | Reserved; `ResponderConfig.Medium` left nil returns 0 |
+| DSP0283 6.13 | Recovery commands and reset levels | Not implemented | `ERROR_UNSUPPORTED_CMD` |
+| DSP0283 6.14, Table 10 | Control message timing | Defaults only | Same values as DSP0237; see `mctp` above |
+
+Tested with a framing vector derived from DSP0283 Figure 5 and Table 7; DMTF ID, length and truncation errors, and
+recovery at the next transfer; packets split across reads at every offset; USB packetization and zero-length packets
+at 64 and 512 bytes; several packets in one full 512-byte USB packet as Linux sends them without spanning; multi-packet
+messages in both directions between two `mctp.Endpoint`s without spanning, and with spanning at full and high speed up
+to the 8183-byte transmission unit; 0 allocations for `Send` and `Receive`; `FuzzReader`; mutation testing (19
+mutants, all caught); and a compile-time check that embedded-go-hal's `usb.Endpoint` satisfies `PacketReader` and
+`PacketWriter`. Not yet tested on hardware or against Linux `mctp-usb`.
 
 ### `ncsi` and `ncsi/rbt`
 

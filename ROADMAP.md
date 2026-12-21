@@ -32,7 +32,7 @@ A box is ticked only when the item is implemented and tested as described in the
       boundaries, interleaved peers, exhaustion and recovery.
 - [ ] Routing between several ports and bridging (DSP0236 9), when a board needs it.
 
-## 3. MCTP control and SMBus/I2C binding
+## 3. MCTP control, SMBus/I2C and USB bindings
 
 - [x] Control message codecs: Set/Get Endpoint ID, Get Endpoint UUID, Get MCTP Version Support, Get Message Type
       Support, plus vendor defined message support, Resolve Endpoint ID, Get Network ID and Query Endpoint Advanced
@@ -46,6 +46,10 @@ A box is ticked only when the item is implemented and tested as described in the
 - [ ] ASPEED I2C controller and target driver in aspeed-go implementing those interfaces; first exchange on hardware.
 - [ ] Linux AF_MCTP adapter (host, separate from the bare-metal engine) and a hardware adapter; captured
       bidirectional control exchange.
+- [x] DSP0283 framing with and without packet spanning; transfer splitting and USB packetization (`mctp/usb`, matching
+      the embedded-go-hal `usb.Endpoint` packet methods).
+- [ ] ASPEED vHub device driver in aspeed-go exposing an MCTP interface; first exchange with Linux `mctp-usb` and
+      `mctpd` on the host.
 
 ## 4. NC-SI over MCTP control
 
@@ -87,7 +91,7 @@ A box is ticked only when the item is implemented and tested as described in the
 - [ ] SPDM messages, negotiation, authentication and measurement requester; interoperability with libspdm.
 - [ ] Secured sessions and secured messages over MCTP, after cryptographic validation and review.
 - [ ] I3C and PCIe VDM bindings once hardware and peer firmware are verified.
-- [ ] Bridging, USB, RDE and other protocols only with a consumer.
+- [ ] Bridging, RDE and other protocols only with a consumer.
 
 ## First release
 

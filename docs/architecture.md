@@ -87,6 +87,7 @@ dmtf/
     route.go                     # add when multiple interfaces are needed
     control/                     # DSP0236 control command codecs and discovery
     smbus/                       # DSP0237 binding, PEC, addressing
+    usb/                         # DSP0283 binding, transfer framing
     i3c/                         # DSP0233 binding
     pcie/                        # DSP0238 VDM binding
     ethernet/                    # DSP0261 type 0x03, Ethernet pass-through
@@ -180,7 +181,7 @@ DSP0236 notes that a transport binding may reposition the transport header sub-f
 
 ## 5. MCTP layering and transport seam
 
-Normative anchors: DSP0236 base, DSP0239 IDs/codes. Bindings DSP0237 SMBus/I2C, DSP0233 I3C, DSP0238 PCIe VDM, DSP0283 USB (later). Exact published revisions are pinned in [standards.md](standards.md); update that file before implementing against a newer revision. Do not claim latest-version compliance from document IDs alone.
+Normative anchors: DSP0236 base, DSP0239 IDs/codes. Bindings DSP0237 SMBus/I2C, DSP0233 I3C, DSP0238 PCIe VDM, DSP0283 USB. Exact published revisions are pinned in [standards.md](standards.md); update that file before implementing against a newer revision. Do not claim latest-version compliance from document IDs alone.
 
 | Layer | Owns | Does not own |
 | --- | --- | --- |

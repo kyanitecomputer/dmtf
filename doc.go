@@ -10,6 +10,7 @@
 //	src.kyanite.computer/dmtf/mctp         MCTP base protocol (DSP0236)
 //	src.kyanite.computer/dmtf/mctp/control MCTP control messages (DSP0236)
 //	src.kyanite.computer/dmtf/mctp/smbus   MCTP over SMBus/I2C (DSP0237)
+//	src.kyanite.computer/dmtf/mctp/usb     MCTP over USB (DSP0283)
 //	src.kyanite.computer/dmtf/ncsi         NC-SI control packets and manager (DSP0222)
 //	src.kyanite.computer/dmtf/ncsi/rbt     NC-SI over RBT Ethernet framing
 //

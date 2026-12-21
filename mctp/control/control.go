@@ -10,10 +10,10 @@
 // The codec covers the header (12.4, 12.5), completion codes (13.3) and the
 // commands Set Endpoint ID, Get Endpoint ID, Get Endpoint UUID, Get MCTP
 // Version Support, Get Message Type Support, Get Vendor Defined Message
-// Support, Resolve Endpoint ID, Get Network ID and Query Endpoint Advanced
-// Capabilities. Bridging, EID pools, routing tables, discovery, rate limiting
-// and recovery commands are not implemented; the Responder answers them with
-// [CodeUnsupportedCommand].
+// Support, Resolve Endpoint ID, the endpoint discovery commands (13.14 to
+// 13.16), Get Network ID and Query Endpoint Advanced Capabilities. Bridging,
+// EID pools, routing tables, rate limiting and recovery commands are not
+// implemented; the Responder answers them with [CodeUnsupportedCommand].
 //
 // A control message travels in a single packet of at most the baseline
 // transmission unit (12.6), so every message body here is at most

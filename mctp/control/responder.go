@@ -55,6 +55,16 @@ type ResponderConfig struct {
 	// unsupported, as for simple endpoints.
 	Resolve func(target mctp.EID, from mctp.LinkAddr) (r Resolution, ok bool)
 
+	// Discovery enables the Discovered flag and the endpoint discovery
+	// commands (DSP0236 13.14, 13.15), for transport bindings that use them
+	// such as USB (DSP0283) and PCIe VDM. The flag starts undiscovered.
+	Discovery bool
+
+	// DiscoveryNotify is called when a bus owner receives Discovery Notify
+	// from an endpoint that came online at link from with EID src (null if
+	// it has none). If nil, the command is unsupported.
+	DiscoveryNotify func(from mctp.LinkAddr, src mctp.EID)
+
 	// Assemblies and MaxUnit are reported by Query Endpoint Advanced
 	// Capabilities: how many messages the endpoint assembles at once and
 	// its largest transmission unit. They default to 1 and the baseline.
@@ -81,9 +91,10 @@ var ErrNotRequest = errors.New("control: not a request")
 type Responder struct {
 	cfg ResponderConfig
 
-	assigned  bool
-	owner     mctp.EID
-	ownerLink mctp.LinkAddr
+	assigned   bool
+	owner      mctp.EID
+	ownerLink  mctp.LinkAddr
+	discovered bool
 
 	buf [MaxMessage]byte
 }
@@ -131,6 +142,15 @@ func (c *ResponderConfig) validate() error {
 	return nil
 }
 
+// Discovered reports the Discovered flag. It is false unless the
+// configuration enables discovery.
+func (r *Responder) Discovered() bool { return r.discovered }
+
+// Undiscover clears the Discovered flag, as DSP0236 13.14 requires when the
+// endpoint's physical address changes or it needs a new EID, for example
+// after a USB reset; the bus owner then finds it with Endpoint Discovery.
+func (r *Responder) Undiscover() { r.discovered = false }
+
 // BusOwner returns the EID and link of the bus owner that assigned the
 // endpoint's present EID, and false if none has.
 func (r *Responder) BusOwner() (mctp.EID, mctp.LinkAddr, bool) {
@@ -142,9 +162,11 @@ func (r *Responder) BusOwner() (mctp.EID, mctp.LinkAddr, bool) {
 // lives in r and is valid until the next call to Handle.
 //
 // Messages that DSP0236 12.7 says to discard return false: responses
-// (ErrNotRequest), datagrams (nil; none is supported), and messages with the
-// wrong type or flags (ErrNotControl, ErrFlags, ErrShort). Unsupported
-// commands are answered with ERROR_UNSUPPORTED_CMD.
+// (ErrNotRequest), datagrams (nil; a Discovery Notify datagram is acted on
+// first), and messages with the wrong type or flags (ErrNotControl,
+// ErrFlags, ErrShort). So does Endpoint Discovery once the Discovered flag is
+// set (nil), as 13.15 requires. Unsupported commands are answered with
+// ERROR_UNSUPPORTED_CMD.
 //
 // A Set Endpoint ID that replaces an EID is answered from the EID the
 // request was sent to, as DSP0236 13.4 requires, and a first assignment from
@@ -163,6 +185,14 @@ func (r *Responder) Handle(ep *mctp.Endpoint, req mctp.Message) (mctp.Fragmenter
 	case !h.Request || !req.TagOwner:
 		return mctp.Fragmenter{}, false, ErrFlags
 	case h.Datagram:
+		// Discovery Notify may be a datagram (DSP0236 13.16); Endpoint
+		// Discovery may too (13.15) but without a response does nothing.
+		if h.Command == DiscoveryNotify {
+			r.discovery(req, h.Command, req.Body[HeaderSize:])
+		}
+		return mctp.Fragmenter{}, false, nil
+	}
+	if h.Command == EndpointDiscovery && r.cfg.Discovery && r.discovered {
 		return mctp.Fragmenter{}, false, nil
 	}
 
@@ -170,7 +200,7 @@ func (r *Responder) Handle(ep *mctp.Endpoint, req mctp.Message) (mctp.Fragmenter
 	b, _ := AppendResponse(r.buf[:0], h, CodeSuccess)
 	var code CompletionCode
 	eid := ep.EID()
-	assigned, reset := false, false
+	assigned, reset, discover := false, false, false
 	switch h.Command {
 	case SetEndpointID:
 		var a EIDAssignment
@@ -179,8 +209,9 @@ func (r *Responder) Handle(ep *mctp.Endpoint, req mctp.Message) (mctp.Fragmenter
 		if code == CodeSuccess {
 			b = a.AppendData(b)
 			eid = a.EID
-			assigned = a.Status == AssignmentAccepted && op != OpResetEID
+			assigned = a.Status == AssignmentAccepted && op != OpResetEID && op != OpSetDiscovered
 			reset = op == OpResetEID
+			discover = op == OpSetDiscovered
 		}
 	case GetEndpointID:
 		code = noData(data)
@@ -205,6 +236,8 @@ func (r *Responder) Handle(ep *mctp.Endpoint, req mctp.Message) (mctp.Fragmenter
 		b, code = r.vendorSet(b, data)
 	case ResolveEndpointID:
 		b, code = r.resolve(b, data, req.Link)
+	case PrepareForEndpointDiscovery, EndpointDiscovery, DiscoveryNotify:
+		code = r.discovery(req, h.Command, data)
 	case QueryEndpointAdvancedCapabilities:
 		code = noData(data)
 		if code == CodeSuccess {
@@ -219,6 +252,10 @@ func (r *Responder) Handle(ep *mctp.Endpoint, req mctp.Message) (mctp.Fragmenter
 	b[HeaderSize] = byte(code)
 	from := ep.EID()
 	switch {
+	case h.Command == PrepareForEndpointDiscovery || h.Command == EndpointDiscovery:
+		// Undiscovered endpoints answer by physical address (13.14;
+		// DSP0283 Figure 12).
+		from = mctp.EIDNull
 	case h.Command != SetEndpointID:
 	case from.IsNull():
 		// A first assignment is answered from the new EID (DSP0283
@@ -234,7 +271,29 @@ func (r *Responder) Handle(ep *mctp.Endpoint, req mctp.Message) (mctp.Fragmenter
 	case ok && reset:
 		r.assigned, r.owner, r.ownerLink = false, mctp.EIDNull, mctp.LinkAddr{}
 	}
+	if ok && (assigned || discover) {
+		r.discovered = r.cfg.Discovery
+	}
 	return f, ok, err
+}
+
+// discovery applies Prepare for Endpoint Discovery, Endpoint Discovery and
+// Discovery Notify, and returns the completion code to answer with.
+func (r *Responder) discovery(req mctp.Message, cmd Command, data []byte) CompletionCode {
+	switch {
+	case cmd == DiscoveryNotify && r.cfg.DiscoveryNotify == nil,
+		cmd != DiscoveryNotify && !r.cfg.Discovery:
+		return CodeUnsupportedCommand
+	case len(data) != 0:
+		return CodeInvalidLength
+	}
+	switch cmd {
+	case PrepareForEndpointDiscovery:
+		r.discovered = false
+	case DiscoveryNotify:
+		r.cfg.DiscoveryNotify(req.Link, req.Source)
+	}
+	return CodeSuccess
 }
 
 // reply sends body from EID from and then leaves ep with EID eid, or with
@@ -284,8 +343,9 @@ func (r *Responder) setEID(ep *mctp.Endpoint, req mctp.Message, data []byte) (EI
 		}
 		a.EID = r.cfg.StaticEID
 	default:
-		// No supported binding has a Discovered flag.
-		return a, s.Operation, CodeInvalidData
+		if !r.cfg.Discovery {
+			return a, s.Operation, CodeInvalidData
+		}
 	}
 	return a, s.Operation, CodeSuccess
 }

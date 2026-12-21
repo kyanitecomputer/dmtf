@@ -125,19 +125,22 @@ amd64, 386, and GOOS=tamago arm64/arm builds. Not yet tested against another imp
 | --- | --- | --- | --- |
 | DSP0236 12.3-12.5, Figure 23 | Control message classes, header, IC bit | Done | `Header`; reserved bit ignored; IC set is discarded |
 | DSP0236 12.6 | One baseline packet per message | Done | `MaxMessage`; requests and responses never exceed it |
-| DSP0236 12.7, Table 11 | TO, Rq and D bit usage | Done | Other combinations are discarded; datagrams too, as none is supported |
+| DSP0236 12.7, Table 11 | TO, Rq and D bit usage | Done | Other combinations are discarded; datagrams too, except that a Discovery Notify datagram is acted on |
 | DSP0236 12.8 | Concurrent command processing | Caller | One request at a time per responder; requesters wait for the response or timeout |
 | DSP0236 13.3, Table 13 | Completion codes | Done | Error responses carry no data |
-| DSP0236 13.4, Table 14 | Set Endpoint ID | Done | Set and force; a set from another bus than the assigning one is rejected; reset to the static EID, after which no bus counts as the assigning one and any bus may set the next EID (our reading: 13.4 says the endpoint does not treat its initial static EID as assigned by a different bus owner, and Reset EID restores that EID); a response that replaces an EID comes from the EID the request was sent to, before the new EID applies, and a first assignment from the new EID (DSP0283 Figure 12); no Discovered flag (no supported binding has one); no EID pools |
+| DSP0236 13.4, Table 14 | Set Endpoint ID | Done | Set and force; a set from another bus than the assigning one is rejected; reset to the static EID, after which no bus counts as the assigning one and any bus may set the next EID (our reading: 13.4 says the endpoint does not treat its initial static EID as assigned by a different bus owner, and Reset EID restores that EID); a response that replaces an EID comes from the EID the request was sent to, before the new EID applies, and a first assignment from the new EID (DSP0283 Figure 12); Set Discovered Flag when the binding has the flag, `ERROR_INVALID_DATA` otherwise; Reset EID leaves the Discovered flag unchanged (the specification lists some times at which an endpoint sets it to undiscovered, and Set Endpoint ID sets it; Reset EID is in neither); no EID pools |
 | DSP0236 13.5, Table 15 | Get Endpoint ID | Done | Endpoint and EID type including the static EID pair; medium byte from the binding |
 | DSP0236 13.6, Table 16 | Get Endpoint UUID | Done | Unsupported unless configured |
 | DSP0236 13.7, Table 18 | Get MCTP Version Support | Done | Base and control versions per 13.7.3 and 13.7.4; configured versions per message type; 0x80 for others |
 | DSP0236 13.8, Table 19 | Get Message Type Support | Done | |
 | DSP0236 13.9, Tables 20, 21 | Get Vendor Defined Message Support | Done | PCI and IANA vendor IDs |
 | DSP0236 13.10, Table 22 | Resolve Endpoint ID | Done | Answered through a bus owner's callback |
+| DSP0236 13.14, Table 28 | Prepare for Endpoint Discovery | Done | For bindings with a Discovered flag (`Discovery`); clears the flag; answered from the null EID |
+| DSP0236 13.15, Table 29 | Endpoint Discovery | Done | Answered from the null EID while undiscovered, ignored once discovered; a datagram does nothing |
+| DSP0236 13.16, Table 30 | Discovery Notify | Done | Bus owner side through a callback, as a request or datagram; endpoints send it with `DiscoveryNotifyRequest` |
 | DSP0236 13.17, Table 31 | Get Network ID | Done | Unsupported unless configured |
 | DSP0236 13.24, Table 39 | Query Endpoint Advanced Capabilities | Done | |
-| DSP0236 13.11-13.16, 13.18-13.23, 13.25-13.30 | EID pools, routing, discovery, Query Hop, Resolve UUID, rate limits, interfaces, recovery, device type, transport specific | Not implemented | `ERROR_UNSUPPORTED_CMD` |
+| DSP0236 13.11-13.13, 13.18-13.23, 13.25-13.30 | EID pools, routing, Query Hop, Resolve UUID, rate limits, interfaces, recovery, device type, transport specific | Not implemented | `ERROR_UNSUPPORTED_CMD` |
 
 Requests carry instance IDs per destination EID; a retry keeps the instance ID and takes a new tag. A response to a
 request sent to the null EID is matched from any EID on that link, as the endpoint does (see `mctp` above).

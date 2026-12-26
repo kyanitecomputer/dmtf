@@ -33,9 +33,9 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 
 | Document | Title | Revision | Published | Package | Status |
 | --- | --- | --- | --- | --- | --- |
-| DSP0240 | PLDM Base | 1.2.1 | 2026-09-14 | `pldm`, `pldm/base` | Not implemented |
+| DSP0240 | PLDM Base | 1.2.1 | 2026-09-14 | `pldm`, `pldm/base` | Partial: message header, discovery command codecs |
 | DSP0241 | PLDM over MCTP Binding | 1.0.0 | 2009-04-23 | `pldm/mctp` | Not implemented |
-| DSP0245 | PLDM IDs and Codes | 1.4.0 | 2024-05-22 | `pldm` | Not implemented |
+| DSP0245 | PLDM IDs and Codes | 1.4.0 | 2024-05-22 | `pldm` | PLDM type codes |
 | DSP0248 | PLDM for Platform Monitoring and Control | 1.4.0 | 2026-10-12 | `pldm/platform` | Not implemented |
 | DSP0249 | PLDM State Set | 1.4.0 | 2025-10-22 | `pldm/platform` | Not implemented |
 | DSP0257 | PLDM for FRU Data | 2.0.0 | 2025-05-19 | `pldm/fru` | Not implemented |

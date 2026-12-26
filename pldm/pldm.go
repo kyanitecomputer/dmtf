@@ -6,9 +6,10 @@
 //
 // [Message] reads the three-byte PLDM header and the payload of one message,
 // [Header] encodes one, and [CompletionCode] and [Version] are the types that
-// every PLDM type shares. The messages of a PLDM type live in a package of
-// their own, such as pldm/base. Instance ID allocation, retries, timing and
-// dispatch are not implemented yet.
+// every PLDM type shares. A [Requester] numbers requests, matches responses
+// and times retries; a [Responder] passes requests to the [Handler] of their
+// PLDM type. The messages of a PLDM type live in a package of their own, such
+// as pldm/base.
 //
 // A message here starts with the byte that holds the Rq bit. What a transport
 // puts in front of it, such as the MCTP message type byte, belongs to the

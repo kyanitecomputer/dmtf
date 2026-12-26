@@ -33,7 +33,7 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 
 | Document | Title | Revision | Published | Package | Status |
 | --- | --- | --- | --- | --- | --- |
-| DSP0240 | PLDM Base | 1.2.1 | 2026-09-14 | `pldm`, `pldm/base` | Partial: message header, discovery command codecs |
+| DSP0240 | PLDM Base | 1.2.1 | 2026-09-14 | `pldm`, `pldm/base` | Partial: messages, requester, responder, discovery commands |
 | DSP0241 | PLDM over MCTP Binding | 1.0.0 | 2009-04-23 | `pldm/mctp` | Not implemented |
 | DSP0245 | PLDM IDs and Codes | 1.4.0 | 2024-05-22 | `pldm` | PLDM type codes |
 | DSP0248 | PLDM for Platform Monitoring and Control | 1.4.0 | 2026-10-12 | `pldm/platform` | Not implemented |
@@ -238,27 +238,33 @@ network controller yet; the model it is tested against was written from the spec
 | DSP0240 2.7 | Ver32 encoding | Done | `Version` and its display form; ordering of versions is not implemented |
 | DSP0240 8.1, Table 4 | Message header | Done | `Message`, `Header`; Rq, D, instance ID, header version, type and command |
 | DSP0240 8.2, Table 5 | Generic completion codes | Done | `CompletionCode`; other values are parsed |
-| DSP0240 8.3 | Dropped messages | Partial | `Message.Validate` checks the rules that need no terminus state |
-| DSP0240 8.4, Table 6 | Instance IDs, retries, timing | Partial | `Message.Answers` matches a response to its request; the rest needs a requester and a responder |
+| DSP0240 8.3 | Dropped messages | Partial | `Message.Validate`, `Requester` and `Responder`; dropping an unsupported command or completion code is left to the handler and the caller |
+| DSP0240 8.4.1 | Responder | Done | `Responder` remembers the last request of each peer and repeats its response, so it relies on a transport that keeps messages in order |
+| DSP0240 8.4.2 | Requester | Done | `Requester`; one outstanding request per peer |
+| DSP0240 Table 6 | PN1, PT2, PT3, PT5 | Done | No retry later than 4.9 s after the first try, before the responder may forget the request |
+| DSP0240 Table 6 | PT1 | Left to the handler | A slow one answers `ErrorNotReady` |
 | DSP0245 Table 1 | PLDM type codes | Done | Reserved values are parsed |
 
 Tested with headers encoded by OpenBMC libpldm d83b4477 and vectors derived by hand from the clauses above, every type
-and generic completion code, `testing.AllocsPerRun` (0 allocations for decode, validate and encode), `FuzzMessage`,
-amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run against another implementation.
+and generic completion code, step tables with a fake clock for retries, timeouts and instance IDs, a simulated link that
+loses, delays and repeats messages without reordering them, `testing.AllocsPerRun` (0 allocations outside `Init`),
+`FuzzMessage`, `FuzzTerminus`, amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run against another
+implementation.
 
 ### `pldm/base`
 
 | Clause | Subject | Status | Notes |
 | --- | --- | --- | --- |
-| DSP0240 9.1.1, Table 8 | SetTID | Codec only | |
-| DSP0240 9.1.2, Table 9 | GetTID | Codec only | |
-| DSP0240 9.2, Tables 10 and 11 | GetPLDMVersion | Codec only | The caller joins the parts of a multipart transfer; the CRC-32 is checked over the whole version data |
-| DSP0240 9.3, Table 12 | GetPLDMTypes | Codec only | |
-| DSP0240 9.4, Table 13 | GetPLDMCommands | Codec only | |
+| DSP0240 9.1.1, Table 8 | SetTID | Done | |
+| DSP0240 9.1.2, Table 9 | GetTID | Done | |
+| DSP0240 9.2, Tables 10 and 11 | GetPLDMVersion | Done | `Responder` has one version per type and answers in one part; a requester joins the parts itself and checks the CRC-32 over the whole version data |
+| DSP0240 9.3, Table 12 | GetPLDMTypes | Done | |
+| DSP0240 9.4, Table 13 | GetPLDMCommands | Done | |
 | DSP0240 9.5, Table 14 | SelectPLDMVersion | Not implemented | Command code only |
 | DSP0240 9.6, 9.7, Tables 15-18 | Multipart transfer commands | Not implemented | Command codes only |
 
 Tested with a payload of each request and response encoded by OpenBMC libpldm d83b4477, truncation at every offset,
-trailing bytes, error responses, values that DSP0240 reserves, damaged version data, `testing.AllocsPerRun`
-(0 allocations for decode and encode), `FuzzPayloads`, `FuzzVersionData`, amd64 and 386 runs, and GOOS=tamago arm64/arm
-builds. Not yet run against another implementation.
+trailing bytes, error responses, values that DSP0240 reserves, damaged version data, the discovery sequence of Figure 6
+between a `Requester` and a `Responder`, every completion code the responder returns, `testing.AllocsPerRun`
+(0 allocations for decode, encode and each command of the responder), `FuzzPayloads`, `FuzzVersionData`,
+`FuzzResponder`, amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run against another implementation.

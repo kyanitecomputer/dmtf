@@ -80,6 +80,7 @@ A box is ticked only when the item is implemented and tested as described in the
 - [x] Base discovery codecs: SetTID, GetTID, GetPLDMVersion, GetPLDMTypes, GetPLDMCommands.
 - [x] Instance ID allocation, requester/responder, base discovery responder.
 - [ ] DSP0241 binding.
+- [x] BIOS date and time: GetDateTime, SetDateTime (DSP0247).
 - [ ] PDR repository, sensors, effecters, events, FRU transfer.
 - [ ] Cairn mapping to Redfish providers (no import between the libraries).
 

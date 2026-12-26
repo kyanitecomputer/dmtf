@@ -1,13 +1,14 @@
 # DMTF
 
-DMTF is an experimental, dependency-free Go implementation of the DMTF binary platform management protocols: MCTP,
-NC-SI (including NC-SI and Ethernet over MCTP), PLDM and SPDM. It is aimed at bare-metal BMC firmware running on
-TamaGo, and runs on any Go target.
+Go packages for the binary protocols that the parts of a server use to manage each other:
+MCTP, NC-SI, PLDM and SPDM. They have no dependencies, don't allocate while encoding or
+decoding, and are meant for BMC firmware such as
+[Cairn](https://github.com/kyanitecomputer/cairn), but work with any Go program.
 
-Part of the [Kyanite](https://github.com/kyanitecomputer) stack. This is an independent implementation, not affiliated
-with or endorsed by DMTF.
+> **Experimental.** MCTP and NC-SI are written and tested in simulation; neither has talked
+> to real hardware yet. PLDM and SPDM are still to come.
 
-> **Status:** experimental — only MCTP messaging exists so far; expect breaking changes.
+This is an independent implementation, not affiliated with or endorsed by DMTF.
 
 ## Design
 
@@ -78,14 +79,11 @@ dagger call check
 
 ## Contributing
 
-See the org-wide [CONTRIBUTING guide](https://github.com/kyanitecomputer/.github/blob/main/CONTRIBUTING.md).
-Contributions are dual-licensed.
-
-## Security
-
-See the org-wide [SECURITY policy](https://github.com/kyanitecomputer/.github/blob/main/SECURITY.md).
+The [contributing guide](https://github.com/kyanitecomputer/.github/blob/main/CONTRIBUTING.md) applies to all Kyanite repositories.
+Working with an LLM? [AGENTS.md](AGENTS.md) is written for it, and
+[Using LLMs](https://github.com/kyanitecomputer/.github/blob/main/CONTRIBUTING.md#using-llms) has the
+rules. Please report vulnerabilities [in private](https://github.com/kyanitecomputer/.github/blob/main/SECURITY.md).
 
 ## License
 
-Dual-licensed under either of Apache-2.0 ([LICENSE-APACHE](LICENSE-APACHE)) or
-MIT ([LICENSE-MIT](LICENSE-MIT)) at your option.
+[Apache-2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at your option.

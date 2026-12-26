@@ -5,8 +5,9 @@ MCTP, NC-SI, PLDM and SPDM. They have no dependencies, don't allocate while enco
 decoding, and are meant for BMC firmware such as
 [Cairn](https://github.com/kyanitecomputer/cairn), but work with any Go program.
 
-> **Experimental.** MCTP and NC-SI are written and tested in simulation; neither has talked
-> to real hardware yet. PLDM and SPDM are still to come.
+> **Experimental.** MCTP, NC-SI and the first parts of PLDM (discovery, date and time) are
+> written and tested in simulation; none has talked to real hardware yet. SPDM is still to
+> come.
 
 This is an independent implementation, not affiliated with or endorsed by DMTF.
 

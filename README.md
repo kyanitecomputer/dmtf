@@ -55,6 +55,7 @@ The full design is in [docs/architecture.md](docs/architecture.md).
   by PLDM type and answers retries without running a command twice. No I/O: the caller moves the messages.
 - `pldm/base`: payload codecs of the discovery commands SetTID, GetTID, GetPLDMVersion, GetPLDMTypes and
   GetPLDMCommands, and the responder for them (DSP0240).
+- `pldm/bios`: GetDateTime and SetDateTime with their responder (DSP0247). The BIOS tables are not implemented.
 
 The planned packages and their order are in [ROADMAP.md](ROADMAP.md).
 

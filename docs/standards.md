@@ -36,6 +36,7 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 | DSP0240 | PLDM Base | 1.2.1 | 2026-09-14 | `pldm`, `pldm/base` | Partial: messages, requester, responder, discovery commands |
 | DSP0241 | PLDM over MCTP Binding | 1.0.0 | 2009-04-23 | `pldm/mctp` | Not implemented |
 | DSP0245 | PLDM IDs and Codes | 1.4.0 | 2024-05-22 | `pldm` | PLDM type codes |
+| DSP0247 | PLDM for BIOS Control and Configuration | 1.0.0 | 2009-04-23 | `pldm/bios` | Partial: date and time commands |
 | DSP0248 | PLDM for Platform Monitoring and Control | 1.4.0 | 2026-10-12 | `pldm/platform` | Not implemented |
 | DSP0249 | PLDM State Set | 1.4.0 | 2025-10-22 | `pldm/platform` | Not implemented |
 | DSP0257 | PLDM for FRU Data | 2.0.0 | 2025-05-19 | `pldm/fru` | Not implemented |
@@ -268,3 +269,16 @@ trailing bytes, error responses, values that DSP0240 reserves, damaged version d
 between a `Requester` and a `Responder`, every completion code the responder returns, `testing.AllocsPerRun`
 (0 allocations for decode, encode and each command of the responder), `FuzzPayloads`, `FuzzVersionData`,
 `FuzzResponder`, amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run against another implementation.
+
+### `pldm/bios`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0247 8.12, Table 44 | GetDateTime | Done | The specification names no time zone; the package uses UTC |
+| DSP0247 8.13, Table 45 | SetDateTime | Done | The application decides whether a peer may set its clock |
+| DSP0247 other commands of Table 31 | BIOS tables and attributes | Not implemented | GetBIOSTable, SetBIOSTable and AcceptBIOSAttributesPendingValues are mandatory, so a terminus with only the date and time commands does not comply |
+
+Tested with payloads encoded by OpenBMC libpldm d83b4477, fields out of range, digits that are not BCD, payloads of the
+wrong length, a host that sets and reads the time through a `Requester` and a `Responder`, `testing.AllocsPerRun`
+(0 allocations), `FuzzDateTime`, amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run against another
+implementation.

@@ -34,7 +34,7 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 | Document | Title | Revision | Published | Package | Status |
 | --- | --- | --- | --- | --- | --- |
 | DSP0240 | PLDM Base | 1.2.1 | 2026-09-14 | `pldm`, `pldm/base` | Partial: messages, requester, responder, discovery commands |
-| DSP0241 | PLDM over MCTP Binding | 1.0.0 | 2009-04-23 | `pldm/mctp` | Not implemented |
+| DSP0241 | PLDM over MCTP Binding | 1.0.0 | 2009-04-23 | `pldm/mctp` | Done |
 | DSP0245 | PLDM IDs and Codes | 1.4.0 | 2024-05-22 | `pldm` | PLDM type codes |
 | DSP0247 | PLDM for BIOS Control and Configuration | 1.0.0 | 2009-04-23 | `pldm/bios` | Partial: date and time commands |
 | DSP0248 | PLDM for Platform Monitoring and Control | 1.4.0 | 2026-10-12 | `pldm/platform` | Not implemented |
@@ -251,6 +251,21 @@ and generic completion code, step tables with a fake clock for retries, timeouts
 loses, delays and repeats messages without reordering them, `testing.AllocsPerRun` (0 allocations outside `Init`),
 `FuzzMessage`, `FuzzTerminus`, amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run against another
 implementation.
+
+### `pldm/mctp`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0241 Table 1 | PLDM message in an MCTP message | Done | Message type 0x01 with the IC bit clear; other messages are refused |
+| DSP0236 13.7, Table 18 | Version reported for PLDM | Done | `Version`, for the `control.Responder` of the application |
+
+Peers are told apart by EID, so both endpoints need a unicast one. Every try of a request has the same message tag.
+
+Tested with a request and a response derived by hand from the clauses above, messages of another type, tag or direction,
+a simulated link that loses, delays and repeats packets without reordering them, `testing.AllocsPerRun` (0 allocations
+outside `Init`), `FuzzMessage`, amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Exchanged packets over a pipe
+with the Rust MCTP and PLDM crates of fstart (fstart-io/fstart#536, 9264aa2a) in both directions: the version query, the
+`pldm/base` commands, a retry and requests of up to 242 bytes. Not yet run on hardware.
 
 ### `pldm/base`
 

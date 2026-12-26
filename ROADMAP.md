@@ -76,7 +76,9 @@ A box is ticked only when the item is implemented and tested as described in the
 
 ## 6. PLDM base, monitoring and FRU
 
-- [ ] Common header, instance IDs, requester/responder, base discovery, DSP0241 binding.
+- [x] Common header, completion codes, type codes and version encoding.
+- [x] Base discovery codecs: SetTID, GetTID, GetPLDMVersion, GetPLDMTypes, GetPLDMCommands.
+- [ ] Instance ID allocation, requester/responder, DSP0241 binding.
 - [ ] PDR repository, sensors, effecters, events, FRU transfer.
 - [ ] Cairn mapping to Redfish providers (no import between the libraries).
 

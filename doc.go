@@ -13,8 +13,10 @@
 //	src.kyanite.computer/dmtf/mctp/usb     MCTP over USB (DSP0283)
 //	src.kyanite.computer/dmtf/ncsi         NC-SI control packets and manager (DSP0222)
 //	src.kyanite.computer/dmtf/ncsi/rbt     NC-SI over RBT Ethernet framing
+//	src.kyanite.computer/dmtf/pldm         PLDM message layer (DSP0240)
+//	src.kyanite.computer/dmtf/pldm/base    PLDM discovery commands (DSP0240)
 //
-// Further packages (more bindings, pldm, spdm) are added as their
+// Further packages (more bindings, more PLDM types, spdm) are added as their
 // implementations land; see ROADMAP.md and docs/standards.md for the current
 // scope and the specification revisions each package targets.
 //

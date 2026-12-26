@@ -256,7 +256,7 @@ implementation.
 
 | Clause | Subject | Status | Notes |
 | --- | --- | --- | --- |
-| DSP0240 9.1.1, Table 8 | SetTID | Done | |
+| DSP0240 9.1.1, Table 8 | SetTID | Done | Optional; `ResponderConfig.FixedTID` turns it off |
 | DSP0240 9.1.2, Table 9 | GetTID | Done | |
 | DSP0240 9.2, Tables 10 and 11 | GetPLDMVersion | Done | `Responder` has one version per type and answers in one part; a requester joins the parts itself and checks the CRC-32 over the whole version data |
 | DSP0240 9.3, Table 12 | GetPLDMTypes | Done | |

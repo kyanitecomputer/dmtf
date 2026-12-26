@@ -24,6 +24,10 @@ type ResponderConfig struct {
 	// TID is the terminus ID until a SetTID command changes it.
 	TID TID
 
+	// FixedTID turns the optional SetTID command off, so that a peer that is
+	// not trusted cannot change the TID.
+	FixedTID bool
+
 	// Types lists the supported PLDM types other than [pldm.TypeBase], each
 	// once. A type has a single version, because a terminus with several has
 	// to support SelectPLDMVersion.
@@ -35,8 +39,9 @@ type ResponderConfig struct {
 // [pldm.ResponderConfig] with a MaxResponse of at least [pldm.HeaderSize] plus
 // [GetPLDMCommandsResponseSize].
 type Responder struct {
-	tid   TID
-	types []TypeSupport
+	tid      TID
+	fixedTID bool
+	types    []TypeSupport
 }
 
 var _ pldm.Handler = (*Responder)(nil)
@@ -57,7 +62,7 @@ func (r *Responder) Init(c ResponderConfig) error {
 			}
 		}
 	}
-	*r = Responder{tid: c.TID, types: c.Types}
+	*r = Responder{tid: c.TID, fixedTID: c.FixedTID, types: c.Types}
 	return nil
 }
 
@@ -72,7 +77,12 @@ func (r *Responder) HandlePLDM(_ pldm.Peer, req pldm.Message, payload []byte) in
 	var n int
 	var err error
 	b := req.Payload()
-	switch req.Command() {
+	cmd := req.Command()
+	if cmd == CmdSetTID && r.fixedTID {
+		payload[0] = byte(pldm.ErrorUnsupportedCommand)
+		return completionCodeSize
+	}
+	switch cmd {
 	case CmdSetTID:
 		payload[0] = byte(r.setTID(b))
 		return completionCodeSize
@@ -124,7 +134,11 @@ func (r *Responder) setTID(b []byte) pldm.CompletionCode {
 func (r *Responder) support(t pldm.Type) (TypeSupport, bool) {
 	if t == pldm.TypeBase {
 		s := TypeSupport{Type: t, Version: Version}
-		for cmd := uint8(CmdSetTID); cmd <= CmdGetPLDMCommands; cmd++ {
+		first := uint8(CmdSetTID)
+		if r.fixedTID {
+			first = CmdGetTID
+		}
+		for cmd := first; cmd <= CmdGetPLDMCommands; cmd++ {
 			s.Commands.Add(cmd)
 		}
 		return s, true

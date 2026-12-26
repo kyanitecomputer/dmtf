@@ -184,6 +184,35 @@ func TestDiscovery(t *testing.T) {
 	}
 }
 
+func TestResponderFixedTID(t *testing.T) {
+	r := new(Responder)
+	if err := r.Init(ResponderConfig{TID: 7, FixedTID: true}); err != nil {
+		t.Fatal(err)
+	}
+	payload := make([]byte, GetPLDMCommandsResponseSize)
+	handle := func(msg ...byte) []byte {
+		t.Helper()
+		req, err := pldm.NewMessage(msg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return payload[:r.HandlePLDM(1, req, payload)]
+	}
+	// ERROR_UNSUPPORTED_PLDM_CMD, also for a request that is not valid.
+	for _, msg := range [][]byte{{0x80, 0x00, 0x01, 9}, {0x80, 0x00, 0x01}, {0x80, 0x00, 0x01, 0xFF}} {
+		if b := handle(msg...); !bytes.Equal(b, []byte{0x05}) {
+			t.Errorf("SetTID % x: % x, want 05", msg, b)
+		}
+	}
+	if b := handle(0x80, 0x00, 0x02); !bytes.Equal(b, []byte{0x00, 7}) {
+		t.Errorf("GetTID: % x, want 00 07", b)
+	}
+	c, err := ParseGetPLDMCommandsResponse(handle(0x80, 0x00, 0x05, 0, 0x00, 0xF1, 0xF2, 0xF1))
+	if want := commandSet(2, 3, 4, 5); err != nil || c.CompletionCode != pldm.Success || c.Commands != want {
+		t.Errorf("GetPLDMCommands: %+v, %v; want %v", c, err, want)
+	}
+}
+
 func TestResponderZeroAllocs(t *testing.T) {
 	r := newResponder(t)
 	payload := make([]byte, GetPLDMCommandsResponseSize)

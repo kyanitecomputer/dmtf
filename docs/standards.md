@@ -229,3 +229,36 @@ same IID, backoff, package scans and channel choice, resets, AENs, capability de
 targets, `testing.AllocsPerRun` for encoding, and amd64 and 386 runs. Responses recorded from the NC-SI model of femu
 (a Rust implementation written from the specification) decode, checksums included. The manager has not talked to a real
 network controller yet; the model it is tested against was written from the specification.
+
+### `pldm`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0240 2.3 | Reserved fields | Done | The reserved header bit is ignored when read and written as zero |
+| DSP0240 2.7 | Ver32 encoding | Done | `Version` and its display form; ordering of versions is not implemented |
+| DSP0240 8.1, Table 4 | Message header | Done | `Message`, `Header`; Rq, D, instance ID, header version, type and command |
+| DSP0240 8.2, Table 5 | Generic completion codes | Done | `CompletionCode`; other values are parsed |
+| DSP0240 8.3 | Dropped messages | Partial | `Message.Validate` checks the rules that need no terminus state |
+| DSP0240 8.4, Table 6 | Instance IDs, retries, timing | Partial | `Message.Answers` matches a response to its request; the rest needs a requester and a responder |
+| DSP0245 Table 1 | PLDM type codes | Done | Reserved values are parsed |
+
+Tested with headers encoded by OpenBMC libpldm d83b4477 and vectors derived by hand from the clauses above, every type
+and generic completion code, `testing.AllocsPerRun` (0 allocations for decode, validate and encode), `FuzzMessage`,
+amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run against another implementation.
+
+### `pldm/base`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0240 9.1.1, Table 8 | SetTID | Codec only | |
+| DSP0240 9.1.2, Table 9 | GetTID | Codec only | |
+| DSP0240 9.2, Tables 10 and 11 | GetPLDMVersion | Codec only | The caller joins the parts of a multipart transfer; the CRC-32 is checked over the whole version data |
+| DSP0240 9.3, Table 12 | GetPLDMTypes | Codec only | |
+| DSP0240 9.4, Table 13 | GetPLDMCommands | Codec only | |
+| DSP0240 9.5, Table 14 | SelectPLDMVersion | Not implemented | Command code only |
+| DSP0240 9.6, 9.7, Tables 15-18 | Multipart transfer commands | Not implemented | Command codes only |
+
+Tested with a payload of each request and response encoded by OpenBMC libpldm d83b4477, truncation at every offset,
+trailing bytes, error responses, values that DSP0240 reserves, damaged version data, `testing.AllocsPerRun`
+(0 allocations for decode and encode), `FuzzPayloads`, `FuzzVersionData`, amd64 and 386 runs, and GOOS=tamago arm64/arm
+builds. Not yet run against another implementation.

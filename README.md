@@ -56,6 +56,8 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 - `pldm/base`: payload codecs of the discovery commands SetTID, GetTID, GetPLDMVersion, GetPLDMTypes and
   GetPLDMCommands, and the responder for them (DSP0240).
 - `pldm/bios`: GetDateTime and SetDateTime with their responder (DSP0247). The BIOS tables are not implemented.
+- `pldm/platform`: platform events (DSP0248): SetEventReceiver and PlatformEventMessage with sensor and heartbeat
+  events, the responder that receives events, and the boot related state sets (DSP0249).
 
 The planned packages and their order are in [ROADMAP.md](ROADMAP.md).
 

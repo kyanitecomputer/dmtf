@@ -16,6 +16,7 @@
 //	src.kyanite.computer/dmtf/pldm         PLDM message layer (DSP0240)
 //	src.kyanite.computer/dmtf/pldm/base    PLDM discovery commands (DSP0240)
 //	src.kyanite.computer/dmtf/pldm/bios    PLDM date and time commands (DSP0247)
+//	src.kyanite.computer/dmtf/pldm/platform PLDM platform events (DSP0248)
 //
 // Further packages (more bindings, more PLDM types, spdm) are added as their
 // implementations land; see ROADMAP.md and docs/standards.md for the current

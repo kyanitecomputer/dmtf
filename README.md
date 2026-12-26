@@ -51,9 +51,10 @@ The full design is in [docs/architecture.md](docs/architecture.md).
   configures one for pass-through and watches its link. No I/O: the caller moves the packets.
 - `ncsi/rbt`: the Ethernet framing of NC-SI over RBT (EtherType 0x88F8).
 - `pldm`: PLDM message header view, validation and encoding; type codes, generic completion codes and the version
-  encoding (DSP0240, DSP0245). Instance ID allocation, retries and dispatch are not implemented yet.
+  encoding (DSP0240, DSP0245); a `Requester` with instance IDs, timeouts and retries; a `Responder` that dispatches
+  by PLDM type and answers retries without running a command twice. No I/O: the caller moves the messages.
 - `pldm/base`: payload codecs of the discovery commands SetTID, GetTID, GetPLDMVersion, GetPLDMTypes and
-  GetPLDMCommands (DSP0240).
+  GetPLDMCommands, and the responder for them (DSP0240).
 
 The planned packages and their order are in [ROADMAP.md](ROADMAP.md).
 

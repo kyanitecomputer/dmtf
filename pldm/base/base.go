@@ -4,7 +4,8 @@
 // Package base implements the discovery commands of PLDM messaging control
 // and discovery, PLDM type 0, DMTF DSP0240 1.2.1: SetTID, GetTID,
 // GetPLDMVersion, GetPLDMTypes and GetPLDMCommands. SelectPLDMVersion and the
-// multipart transfer commands are not implemented yet.
+// multipart transfer commands are not implemented yet. A [Responder] answers
+// the commands for a terminus.
 //
 // The functions work on message payloads, the bytes after the header that
 // [pldm.Message.Payload] returns. GetTID and GetPLDMTypes requests have no

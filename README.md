@@ -54,6 +54,8 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 - `pldm`: PLDM message header view, validation and encoding; type codes, generic completion codes and the version
   encoding (DSP0240, DSP0245); a `Requester` with instance IDs, timeouts and retries; a `Responder` that dispatches
   by PLDM type and answers retries without running a command twice. No I/O: the caller moves the messages.
+- `pldm/mctp`: PLDM over MCTP (DSP0241): a `Requester` and a `Responder` that connect those of `pldm` to an
+  `mctp.Endpoint` and look after the message tags.
 - `pldm/base`: payload codecs of the discovery commands SetTID, GetTID, GetPLDMVersion, GetPLDMTypes and
   GetPLDMCommands, and the responder for them (DSP0240).
 - `pldm/bios`: GetDateTime and SetDateTime with their responder (DSP0247). The BIOS tables are not implemented.

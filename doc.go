@@ -14,6 +14,7 @@
 //	src.kyanite.computer/dmtf/ncsi         NC-SI control packets and manager (DSP0222)
 //	src.kyanite.computer/dmtf/ncsi/rbt     NC-SI over RBT Ethernet framing
 //	src.kyanite.computer/dmtf/pldm         PLDM message layer (DSP0240)
+//	src.kyanite.computer/dmtf/pldm/mctp    PLDM over MCTP (DSP0241)
 //	src.kyanite.computer/dmtf/pldm/base    PLDM discovery commands (DSP0240)
 //	src.kyanite.computer/dmtf/pldm/bios    PLDM date and time commands (DSP0247)
 //

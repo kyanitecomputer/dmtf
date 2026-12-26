@@ -37,8 +37,8 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 | DSP0241 | PLDM over MCTP Binding | 1.0.0 | 2009-04-23 | `pldm/mctp` | Not implemented |
 | DSP0245 | PLDM IDs and Codes | 1.4.0 | 2024-05-22 | `pldm` | PLDM type codes |
 | DSP0247 | PLDM for BIOS Control and Configuration | 1.0.0 | 2009-04-23 | `pldm/bios` | Partial: date and time commands |
-| DSP0248 | PLDM for Platform Monitoring and Control | 1.4.0 | 2026-10-12 | `pldm/platform` | Not implemented |
-| DSP0249 | PLDM State Set | 1.4.0 | 2025-10-22 | `pldm/platform` | Not implemented |
+| DSP0248 | PLDM for Platform Monitoring and Control | 1.4.0 | 2026-10-12 | `pldm/platform` | Partial: receiving events |
+| DSP0249 | PLDM State Set | 1.4.0 | 2025-10-22 | `pldm/platform` | Partial: boot related state sets |
 | DSP0257 | PLDM for FRU Data | 2.0.0 | 2025-05-19 | `pldm/fru` | Not implemented |
 | DSP0267 | PLDM for Firmware Update | 1.3.0 | 2023-12-13 | `pldm/fwupdate` | Not implemented (1.4.0 announced for 2026Q4) |
 | DSP0218 | PLDM for Redfish Device Enablement | 1.2.0 | 2024-08-05 | — | Not planned yet |
@@ -282,3 +282,24 @@ Tested with payloads encoded by OpenBMC libpldm d83b4477, fields out of range, d
 wrong length, a host that sets and reads the time through a `Requester` and a `Responder`, `testing.AllocsPerRun`
 (0 allocations), `FuzzDateTime`, amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run against another
 implementation.
+
+### `pldm/platform`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0248 15.1.1, 18.6, Table 15 | PlatformEventMessage | Done | `Responder` receives events; the host side has the codec and `pldm.Requester`, not an event queue |
+| DSP0248 15.1.2, 18.7, Table 16 | PollForPlatformEventMessage | Not implemented | Needed for events that do not fit one message |
+| DSP0248 18.4, Table 13 | SetEventReceiver | Codec only | The address is checked for MCTP only; other transports define their own format |
+| DSP0248 18.5, 18.8, 18.9 | GetEventReceiver, EventMessageSupported, EventMessageBufferSize | Not implemented | Command codes only; without a negotiated size, the limit is 256 bytes |
+| DSP0248 18.10, Table 19 | SensorEvent | Done | All three kinds and all reading sizes |
+| DSP0248 18.16, Table 26 | HeartbeatTimerElapsedEvent | Done | The application watches the interval and the sequence number |
+| DSP0248 18.11-18.15, 18.17, 18.18 | Other event classes | Passed on | The application gets the data unchecked |
+| DSP0248 19-24, 29, 30 | Sensors, effecters, PDRs | Not implemented | Without PDRs both sides have to agree on the sensor IDs |
+| DSP0249 Table 7 | Boot Error Status, Boot Progress, POST Errors | Done | State sets 195, 196 and 198 |
+| DSP0249 other state sets | | Not implemented | |
+
+Tested with payloads encoded or decoded by OpenBMC libpldm d83b4477, vectors derived by hand from Tables 13, 19 and 26,
+truncation at every offset, the ends of the range of every reading size, every completion code the responder returns, a
+host that reports its boot progress while responses get lost, `testing.AllocsPerRun` (0 allocations for decode, encode
+and the responder), `FuzzParse`, `FuzzResponder`, amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run
+against another implementation.

@@ -236,7 +236,7 @@ network controller yet; the model it is tested against was written from the spec
 | Clause | Subject | Status | Notes |
 | --- | --- | --- | --- |
 | DSP0240 2.3 | Reserved fields | Done | The reserved header bit is ignored when read and written as zero |
-| DSP0240 2.7 | Ver32 encoding | Done | `Version` and its display form; ordering of versions is not implemented |
+| DSP0240 2.7 | Ver32 encoding | Done | `Version` and its display form, in hexadecimal if a byte is not valid; ordering of versions is not implemented |
 | DSP0240 8.1, Table 4 | Message header | Done | `Message`, `Header`; Rq, D, instance ID, header version, type and command |
 | DSP0240 8.2, Table 5 | Generic completion codes | Done | `CompletionCode`; other values are parsed |
 | DSP0240 8.3 | Dropped messages | Partial | `Message.Validate`, `Requester` and `Responder`; dropping an unsupported command or completion code is left to the handler and the caller |

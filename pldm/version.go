@@ -3,7 +3,10 @@
 
 package pldm
 
-import "fmt"
+import (
+	"fmt"
+	"unicode"
+)
 
 // Version is a version in the ver32 encoding (DSP0240 2.7): from the most
 // significant byte down the major, minor and update numbers in BCD and an
@@ -30,14 +33,16 @@ func (v Version) String() string {
 		update, okUpdate = bcd(u)
 		update = "." + update
 	}
-	if !okMajor || !okMinor || !okUpdate {
+	// A peer chooses the alpha byte, so it must not get a control character
+	// into a log.
+	alpha, okAlpha := "", true
+	if c := rune(uint8(v)); c != 0 {
+		alpha, okAlpha = string(c), unicode.IsLetter(c) || unicode.IsDigit(c)
+	}
+	if !okMajor || !okMinor || !okUpdate || !okAlpha {
 		return fmt.Sprintf("Version(0x%08x)", uint32(v))
 	}
-	s := major + "." + minor + update
-	if alpha := uint8(v); alpha != 0 {
-		s += string(rune(alpha))
-	}
-	return s
+	return major + "." + minor + update + alpha
 }
 
 // bcd returns the digits of a ver32 number, one digit if the high nibble is

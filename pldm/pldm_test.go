@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"errors"
 	"testing"
+	"unicode"
 )
 
 // The vectors marked libpldm were generated with pack_pldm_header of OpenBMC
@@ -241,9 +242,24 @@ func TestVersionString(t *testing.T) {
 		{0xF1A0FF00, "Version(0xf1a0ff00)"},
 		{0xF1FFF000, "Version(0xf1fff000)"},
 		{0xF1F0FA00, "Version(0xf1f0fa00)"},
+		// The alpha byte is an alphanumeric character of ISO/IEC 8859-1.
+		{0xF1F0FF32, "1.02"},
+		{0xF1F0FFE9, "1.0é"},
+		{0xF1F0FF0A, "Version(0xf1f0ff0a)"},
+		{0xF1F0FF1B, "Version(0xf1f0ff1b)"},
+		{0xF1F0FF20, "Version(0xf1f0ff20)"},
+		{0xF1F0FF9B, "Version(0xf1f0ff9b)"},
 	} {
 		if got := tt.v.String(); got != tt.want {
 			t.Errorf("%#08x: got %q, want %q", uint32(tt.v), got, tt.want)
+		}
+	}
+	for alpha := range Version(0x100) {
+		v := 0xF1F0FF00 | alpha
+		for _, c := range v.String() {
+			if !unicode.IsPrint(c) {
+				t.Errorf("%#08x: %q has a control character", uint32(v), v.String())
+			}
 		}
 	}
 }

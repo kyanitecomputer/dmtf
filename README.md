@@ -57,6 +57,7 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 - `pldm/base`: payload codecs of the discovery commands SetTID, GetTID, GetPLDMVersion, GetPLDMTypes and
   GetPLDMCommands, and the responder for them (DSP0240).
 - `pldm/bios`: GetDateTime and SetDateTime with their responder (DSP0247). The BIOS tables are not implemented.
+- `pldm/fru`: encoding and parsing of the FRU Record Table (DSP0257). The commands are not implemented.
 
 The planned packages and their order are in [ROADMAP.md](ROADMAP.md).
 

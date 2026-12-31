@@ -39,7 +39,7 @@ see the [DMTF copyright policy](https://www.dmtf.org/about/policies/copyright).
 | DSP0247 | PLDM for BIOS Control and Configuration | 1.0.0 | 2009-04-23 | `pldm/bios` | Partial: date and time commands |
 | DSP0248 | PLDM for Platform Monitoring and Control | 1.4.0 | 2026-10-12 | `pldm/platform` | Not implemented |
 | DSP0249 | PLDM State Set | 1.4.0 | 2025-10-22 | `pldm/platform` | Not implemented |
-| DSP0257 | PLDM for FRU Data | 2.0.0 | 2025-05-19 | `pldm/fru` | Not implemented |
+| DSP0257 | PLDM for FRU Data | 2.0.0 | 2025-05-19 | `pldm/fru` | Partial: FRU Record Table format |
 | DSP0267 | PLDM for Firmware Update | 1.3.0 | 2023-12-13 | `pldm/fwupdate` | Not implemented (1.4.0 announced for 2026Q4) |
 | DSP0218 | PLDM for Redfish Device Enablement | 1.2.0 | 2024-08-05 | — | Not planned yet |
 
@@ -282,3 +282,16 @@ Tested with payloads encoded by OpenBMC libpldm d83b4477, fields out of range, d
 wrong length, a host that sets and reads the time through a `Requester` and a `Responder`, `testing.AllocsPerRun`
 (0 allocations), `FuzzDateTime`, amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run against another
 implementation.
+
+### `pldm/fru`
+
+| Clause | Subject | Status | Notes |
+| --- | --- | --- | --- |
+| DSP0257 10.1-10.5, Tables 1-5 | FRU records and fields | Done | Values are bytes: strings are not converted, and lengths of a field type are not checked. The caller orders the records and adds the vendor IANA to an OEM record |
+| DSP0257 10.6, Table 6 | Padding and CRC-32 | Done | |
+| DSP0257 11, 12 | FRU data items and files | Not implemented | |
+| DSP0257 13, Table 7 | Commands | Not implemented | |
+
+Tested with the sample of Table 14 encoded by OpenBMC libpldm d83b4477, every pad length, the biggest record,
+truncation and damage at every offset, malformed tables with a right checksum, `testing.AllocsPerRun` (0 allocations),
+`FuzzTable`, amd64 and 386 runs, and GOOS=tamago arm64/arm builds. Not yet run against another implementation.
